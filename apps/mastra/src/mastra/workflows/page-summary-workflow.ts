@@ -5,7 +5,7 @@ import { extractPageText } from '../lib/page-text';
 const MAX_PAGE_CHARS = 20_000;
 const FETCH_TIMEOUT_MS = 10_000;
 
-const urlInputSchema = z.object({
+export const urlInputSchema = z.object({
   url: z.url({ protocol: /^https?$/ }),
 });
 
@@ -21,12 +21,12 @@ const summarySchema = z.object({
   keyPoints: z.array(z.string()),
 });
 
-const pageSummarySchema = summarySchema.extend({
+export const pageSummarySchema = summarySchema.extend({
   url: z.string(),
   title: z.string().nullable(),
 });
 
-const fetchPage = createStep({
+export const fetchPage = createStep({
   id: 'fetch-page',
   description: 'Downloads the page and extracts its title and plain text.',
   inputSchema: urlInputSchema,
@@ -60,7 +60,7 @@ const fetchPage = createStep({
   },
 });
 
-const summarize = createStep({
+export const summarize = createStep({
   id: 'summarize',
   description: 'Asks the summarizer agent for a summary and key points.',
   inputSchema: pageSchema,
