@@ -1,0 +1,34 @@
+packages:
+  - 'apps/*'
+  - 'packages/*'
+
+# nestjs-zod has no release declaring NestJS 12 support yet (latest: 5.6.0).
+# It works at runtime; drop this rule once a release lists ^12.
+peerDependencyRules:
+  allowedVersions:
+    'nestjs-zod>@nestjs/common': '12'
+
+# pglite-socket lists every PGlite extension as a required peer; we use none.
+# Mark them optional so pnpm doesn't auto-install them.
+packageExtensions:
+  '@electric-sql/pglite-socket':
+    peerDependenciesMeta:
+      '@electric-sql/pglite-age':
+        optional: true
+      '@electric-sql/pglite-pgtap':
+        optional: true
+      '@electric-sql/pglite-pg_ivm':
+        optional: true
+      '@electric-sql/pglite-pgvector':
+        optional: true
+      '@electric-sql/pglite-pg_uuidv7':
+        optional: true
+      '@electric-sql/pglite-pg_hashids':
+        optional: true
+      '@electric-sql/pglite-pg_textsearch':
+        optional: true
+
+onlyBuiltDependencies:
+  - esbuild
+  - lightningcss
+  - '@nestjs/core'

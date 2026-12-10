@@ -1,1 +1,28 @@
-# mastra_template
+# zen_dev_mastra
+
+A lean, production-ready TypeScript monorepo starter using **Turborepo**, **pnpm workspaces**, **NestJS 12**, **Drizzle ORM (PostgreSQL)**, **TanStack Start**, **Tailwind CSS v4**, **Zod v4**, **Oxlint**, **Vitest**, **Playwright**, and **Mastra** (AI agents).
+
+Includes a complete end-to-end **Todos CRUD** vertical slice using TanStack Query (`@tanstack/react-query`) and TanStack Form (`@tanstack/react-form`), plus structured Pino logging, `helmet`, graceful shutdown, and `/health` + `/health/ready` checks.
+
+## Quick Start
+
+```bash
+pnpm install
+docker compose up -d
+pnpm db:migrate
+pnpm dev
+```
+
+- Web app: `http://localhost:3000`
+- API server: `http://localhost:3001`
+- Mastra Studio and agent API: `http://localhost:4111` (set `ANTHROPIC_API_KEY` in `apps/mastra/.env`)
+
+## Documentation
+
+See the [`docs/`](./docs/README.md) directory for full guides:
+
+- [Getting Started](./docs/getting-started.md)
+- [Running Locally](./docs/running-locally.md)
+- [Architecture](./docs/architecture.md)
+- [Adding a Feature](./docs/adding-a-feature.md)
+- [Testing](./docs/testing.md)

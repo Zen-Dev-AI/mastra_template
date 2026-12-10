@@ -1,0 +1,4 @@
+# Mastra build output and dev-time workspace
+.mastra/
+src/mastra/public/
+workspace/
