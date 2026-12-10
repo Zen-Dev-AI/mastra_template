@@ -38,6 +38,10 @@ Guidelines for coding agents and contributors working in this monorepo.
    - `components/`: components shared across pages. `components/ui/` holds shadcn primitives and `components/layouts/` the app shell.
    - `styles/globals.css` holds Tailwind and the shadcn theme; `generated/routeTree.gen.ts` is generated, never edit it.
 
+## Mastra Skills
+
+`.claude/skills/mastra` and `.claude/skills/mastra-factory` come from `mastra-ai/skills` (pinned in `skills-lock.json`) and are excluded from formatting. They carry one local patch: the `mastra` skill must get the user's approval before sending any report to the Mastra feedback endpoint (`SKILL.md` "Reporting feedback" and `references/feedback.md`). Reapply it after `npx skills update`.
+
 ## Verification Commands
 
 Run from the repository root before finishing any change:

@@ -11,6 +11,7 @@
     "**/.tanstack/**",
     "**/routeTree.gen.ts",
     "packages/db/drizzle/**",
-    "**/.mastra/**"
+    "**/.mastra/**",
+    ".claude/skills/**"
   ]
 }
