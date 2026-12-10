@@ -12,6 +12,8 @@
     "start": "mastra start",
     "lint": "oxlint --config ../../.oxlintrc.json --type-aware src",
     "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
     "clean": "node -e \"require('node:fs').rmSync('.mastra', { recursive: true, force: true })\""
   },
   "dependencies": {
@@ -25,6 +27,7 @@
     "@repo/typescript-config": "workspace:*",
     "@types/node": "^22.0.0",
     "mastra": "^1.43.0",
-    "typescript": "^7.0.2"
+    "typescript": "^7.0.2",
+    "vitest": "^4.1.12"
   }
 }

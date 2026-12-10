@@ -6,7 +6,9 @@ import {
 } from '@mastra/observability';
 import { PostgresStore } from '@mastra/pg';
 import { agent } from './agents/agent';
+import { summarizerAgent } from './agents/summarizer-agent';
 import { startScheduleTool, stopScheduleTool } from './tools/schedule-tools';
+import { pageSummaryWorkflow } from './workflows/page-summary-workflow';
 
 const connectionString = process.env.DATABASE_URL;
 if (!connectionString) {
@@ -14,7 +16,8 @@ if (!connectionString) {
 }
 
 export const mastra = new Mastra({
-  agents: { agent },
+  agents: { agent, summarizer: summarizerAgent },
+  workflows: { pageSummaryWorkflow },
   tools: { startScheduleTool, stopScheduleTool },
   // Shares the docker-compose Postgres, in its own schema so Mastra's tables
   // never mix with the Drizzle-managed ones in `public`.
