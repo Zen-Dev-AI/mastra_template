@@ -9,6 +9,7 @@ import {
   Workspace,
 } from '@mastra/core/workspace';
 import { Memory } from '@mastra/memory';
+import { memorySafeAnthropicOptions } from '../lib/anthropic-options';
 import { startScheduleTool, stopScheduleTool } from '../tools/schedule-tools';
 
 const workspacePath = 'workspace';
@@ -61,6 +62,7 @@ For local file changes, end with a plain-text URL using ${pathToFileURL(`${works
   defaultOptions: {
     maxSteps: 100,
     autoResumeSuspendedTools: true,
+    providerOptions: memorySafeAnthropicOptions,
   },
   memory: new Memory({
     options: {
