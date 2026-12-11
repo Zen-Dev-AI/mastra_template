@@ -19,6 +19,7 @@
   },
   "dependencies": {
     "@ai-sdk/anthropic": "^4.0.119",
+    "@ai-sdk/provider": "4.0.40",
     "@mastra/ai-sdk": "^1.12.3",
     "@mastra/core": "^1.89.0",
     "@mastra/evals": "^1.10.14",

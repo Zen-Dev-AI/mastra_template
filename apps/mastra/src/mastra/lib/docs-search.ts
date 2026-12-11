@@ -11,6 +11,7 @@ import {
   RESULT_TOP_K,
 } from './rag';
 import { createRelevanceScorer } from './relevance-scorer';
+import { chooseModel } from './load-test-model';
 
 /** What the model may narrow a search by (all optional). */
 export interface DocsSearchInput {
@@ -137,5 +138,5 @@ export async function embedQuery(text: string): Promise<number[]> {
 
 /** The production reranker: structured relevance scores from RERANK.modelId. */
 export function createReranker(): RelevanceScoreProvider {
-  return createRelevanceScorer(RERANK.modelId);
+  return createRelevanceScorer(chooseModel(RERANK.modelId));
 }

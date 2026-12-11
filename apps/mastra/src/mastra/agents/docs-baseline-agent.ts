@@ -1,5 +1,6 @@
 import { Agent } from '@mastra/core/agent';
 import { memorySafeAnthropicOptions } from '../lib/anthropic-options';
+import { chooseModel } from '../lib/load-test-model';
 
 /**
  * The no-RAG baseline: the docs assistant's model with no search tool. The
@@ -14,6 +15,6 @@ export const docsBaselineAgent = new Agent({
   instructions: `You answer questions about the Mastra TypeScript framework from your own knowledge. You have no documentation to search.
 
 Answer briefly. If you don't know or aren't sure, say so instead of guessing.`,
-  model: 'anthropic/claude-haiku-5-5',
+  model: chooseModel('anthropic/claude-haiku-5-5'),
   defaultOptions: { providerOptions: memorySafeAnthropicOptions, maxSteps: 1 },
 });

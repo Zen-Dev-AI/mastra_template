@@ -12,6 +12,7 @@ import { Memory } from '@mastra/memory';
 import { memorySafeAnthropicOptions } from '../lib/anthropic-options';
 import { memoryPromptProcessors } from '../lib/memory-processors';
 import { startScheduleTool, stopScheduleTool } from '../tools/schedule-tools';
+import { chooseModel } from '../lib/load-test-model';
 
 const workspacePath = 'workspace';
 
@@ -61,7 +62,7 @@ To save space, the raw results of earlier web_fetch and web_search calls are rem
 
 For local file changes, end with a plain-text URL using ${pathToFileURL(`${workspacePath}/`).href}; avoid Markdown links, localhost, /workspace, relative paths, and static-file servers.
 `,
-  model: 'anthropic/claude-haiku-5-5',
+  model: chooseModel('anthropic/claude-haiku-5-5'),
   defaultOptions: {
     maxSteps: 100,
     autoResumeSuspendedTools: true,
@@ -71,7 +72,7 @@ For local file changes, end with a plain-text URL using ${pathToFileURL(`${works
     options: {
       generateTitle: true,
       observationalMemory: {
-        model: 'anthropic/claude-haiku-5-5',
+        model: chooseModel('anthropic/claude-haiku-5-5'),
       },
     },
   }),

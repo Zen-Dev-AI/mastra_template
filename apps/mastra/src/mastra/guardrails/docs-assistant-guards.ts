@@ -7,6 +7,7 @@ import { SEARCH_DOCS_TOOL_KEY } from '../lib/rag';
 import { BlockInjectedPassages } from './injected-passages';
 import { CapRunSpend } from './run-spend';
 import { StopRepeatedToolFailure } from './tool-failures';
+import { chooseModel } from '../lib/load-test-model';
 
 /** The docs assistant's model; the spend cap prices its steps with it. */
 /**
@@ -45,7 +46,7 @@ export function parseMaxRunCost(
 const REGEX_PII_TYPES = ['email', 'phone', 'credit-card', 'ssn', 'api-key'];
 
 const injectionDetection: PromptInjectionOptions = {
-  model: GUARD_MODEL,
+  model: chooseModel(GUARD_MODEL),
   threshold: 0.8,
   strategy: 'block',
   // Fail closed: if the detector errors, the run stops instead of letting
@@ -62,7 +63,7 @@ export const blockPromptInjection = new PromptInjectionDetector({
 
 /** Masks emails, phone numbers, cards, SSNs and keys in the question. */
 export const redactPiiFromQuestion = new PIIDetector({
-  model: GUARD_MODEL,
+  model: chooseModel(GUARD_MODEL),
   strategy: 'redact',
   redactionMethod: 'placeholder',
   detectionTypes: REGEX_PII_TYPES,
@@ -82,7 +83,7 @@ export const blockInjectedPassages = new BlockInjectedPassages(
 
 /** Masks the same PII types if they appear in the answer. */
 export const redactPiiFromAnswer = new PIIDetector({
-  model: GUARD_MODEL,
+  model: chooseModel(GUARD_MODEL),
   strategy: 'redact',
   redactionMethod: 'placeholder',
   detectionTypes: REGEX_PII_TYPES,

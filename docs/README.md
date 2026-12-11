@@ -14,5 +14,6 @@ Welcome to the documentation for **base_starter**, a production-ready TypeScript
 - [Dynamic agents](./dynamic-agents.md): the docs assistant's model and tools follow the caller's role.
 - [Memory processors](./memory-processors.md): how the chat agent drops old web results and caps its prompt, and what that does to prompt caching.
 - [MCP](./mcp.md): docs search served as an MCP server, and the vetted wrapper around the third-party fetch server.
+- [Load testing](./load-testing.md): the mock model (`LOAD_TEST_MOCK_MODEL`) with configurable TTFT, length, and 429/500 injection.
 - [Observability](./observability.md) — What Mastra traces on its own, the docs assistant's outcome tag, and the cost, latency and outcome report (`GET /metrics/docs-assistant`).
 - [Testing](./testing.md) — Vitest unit tests, docs-assistant evals (`pnpm eval`), Playwright E2E architecture, database fixtures, and local test execution.

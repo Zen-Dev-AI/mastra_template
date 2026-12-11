@@ -9,6 +9,7 @@ import {
   TriageRouteSchema,
 } from '@repo/contracts/mastra';
 import { z } from 'zod';
+import { chooseDecisionModel } from './load-test-model';
 
 type DecisionModel = ConstructorParameters<typeof Classifier>[0]['model'];
 
@@ -54,7 +55,9 @@ export const triageQuestions = {
  * reads ANTHROPIC_API_KEY.
  */
 export function createTriageClassifier(
-  model: DecisionModel = anthropic.decisionModel('claude-haiku-5-5'),
+  model: DecisionModel = chooseDecisionModel('claude-haiku-5-5', () =>
+    anthropic.decisionModel('claude-haiku-5-5'),
+  ),
 ) {
   return new Classifier({ id: 'triage', model, questions: triageQuestions });
 }

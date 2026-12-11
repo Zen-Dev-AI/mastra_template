@@ -1,6 +1,7 @@
 import { Agent } from '@mastra/core/agent';
 import type { RelevanceScoreProvider } from '@mastra/core/relevance';
 import { z } from 'zod';
+import type { MastraModelConfig } from '@mastra/core/llm';
 
 const RelevanceSchema = z.object({
   score: z
@@ -42,7 +43,7 @@ export class StructuredRelevanceScorer implements RelevanceScoreProvider {
 
 /** The production scorer: one structured-output call per candidate. */
 export function createRelevanceScorer(
-  model: string,
+  model: MastraModelConfig,
 ): StructuredRelevanceScorer {
   const agent = new Agent({
     id: 'docs-relevance-scorer',
