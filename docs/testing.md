@@ -67,7 +67,7 @@ Needs Postgres (`docker compose up -d`, migrated) and `ANTHROPIC_API_KEY` in `ap
 pnpm eval
 ```
 
-It ingests the corpus, asks each question, scores the answers and fails unless the verdict is `passed`. A judge below its threshold gives the verdict `scored`, which also fails. The full result, with each item's answer and scores, is written to `apps/mastra/eval-reports/docs-assistant-golden.v<version>.json` (git-ignored). Scores are also stored in `mastra.mastra_scorers` with source `TEST`, and show in Studio under the scorers.
+It ingests the corpus, asks each question, scores the answers and fails unless the verdict is `passed`. A judge below its threshold gives the verdict `scored`, which also fails. The full result, with each item's answer and scores, is written to `apps/mastra/eval-reports/docs-assistant-golden.v<version>.json` (git-ignored). Scores are also stored in `mastra.mastra_scorers` with source `TEST` (and as observability score events in `mastra.mastra_score_events`), and show in Studio under the scorers.
 
 One run makes about 40 model calls (10 Haiku answers, 30 Sonnet judgements) and takes under a minute.
 

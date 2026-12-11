@@ -1,11 +1,14 @@
+import { GuardrailTripwireSchema } from '@repo/contracts/mastra';
 import { isToolUIPart, type UIMessage } from 'ai';
 import { cn } from 'cn';
 import { Streamdown } from 'streamdown';
+import { GuardrailNotice } from './guardrail-notice';
 import { ToolCall } from './tool-call';
 
 /**
  * One chat message. User text is shown as typed; assistant text is
- * Markdown (rendered as it streams) and tool calls are inline cards.
+ * Markdown (rendered as it streams) and tool calls are inline cards. A
+ * guardrail that stopped the run is shown as a notice.
  */
 export function ChatMessage({
   message,
@@ -43,6 +46,12 @@ export function ChatMessage({
         }
         if (isToolUIPart(part)) {
           return <ToolCall key={key} part={part} />;
+        }
+        if (part.type === 'data-tripwire') {
+          const tripwire = GuardrailTripwireSchema.safeParse(part.data);
+          return tripwire.success ? (
+            <GuardrailNotice key={key} tripwire={tripwire.data} />
+          ) : null;
         }
         return null;
       })}

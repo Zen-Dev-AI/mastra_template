@@ -23,6 +23,16 @@ export const ChatAgentIdSchema = z.enum([
 ]);
 export type ChatAgentId = z.infer<typeof ChatAgentIdSchema>;
 
+/**
+ * Data of the `data-tripwire` part the chat stream sends when a guardrail
+ * (an agent processor) stops the run. `processorId` names the guard.
+ */
+export const GuardrailTripwireSchema = z.object({
+  reason: z.string(),
+  processorId: z.string().optional(),
+});
+export type GuardrailTripwire = z.infer<typeof GuardrailTripwireSchema>;
+
 const HttpUrlSchema = z.url({ protocol: /^https?$/ });
 
 // page-summary

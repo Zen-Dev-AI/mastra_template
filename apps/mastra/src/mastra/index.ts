@@ -5,7 +5,7 @@ import {
   Observability,
   SensitiveDataFilter,
 } from '@mastra/observability';
-import { PgVector, PostgresStore } from '@mastra/pg';
+import { PgVector, PostgresStoreVNext } from '@mastra/pg';
 import { agent } from './agents/agent';
 import { docsAssistantAgent } from './agents/docs-assistant-agent';
 import { learningCoachAgent } from './agents/learning-coach-agent';
@@ -24,6 +24,12 @@ const connectionString = process.env.DATABASE_URL;
 if (!connectionString) {
   throw new Error('DATABASE_URL is not set (see apps/mastra/.env.example).');
 }
+
+// Traces, logs and metrics (token usage, cost, latency). Point this at a
+// dedicated database in production; sharing DATABASE_URL is fine locally,
+// but Mastra logs a warning about it at startup.
+const observabilityConnectionString =
+  process.env.OBSERVABILITY_DATABASE_URL ?? connectionString;
 
 // Browser origins allowed to call this server (the web app). Studio is served
 // from this server itself, so it needs no entry.
@@ -51,11 +57,18 @@ export const mastra = new Mastra({
   scorers: docsAssistantScorers,
   tools: { startScheduleTool, stopScheduleTool },
   // Shares the docker-compose Postgres, in its own schema so Mastra's tables
-  // never mix with the Drizzle-managed ones in `public`.
-  storage: new PostgresStore({
+  // never mix with the Drizzle-managed ones in `public`. The VNext store adds
+  // an observability domain that stores metrics, which the spend cap
+  // (TokenCostControl) and the metrics in Studio need; memory and workflow
+  // tables are the same as PostgresStore's.
+  storage: new PostgresStoreVNext({
     id: 'mastra-storage',
     connectionString,
     schemaName: 'mastra',
+    observability: {
+      connectionString: observabilityConnectionString,
+      schemaName: 'mastra',
+    },
   }),
   server: {
     cors: { origin: corsOrigins },
