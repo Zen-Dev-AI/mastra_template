@@ -12,6 +12,7 @@ import { learningCoachAgent } from './agents/learning-coach-agent';
 import { summarizerAgent } from './agents/summarizer-agent';
 import { docsAssistantScorers } from './evals';
 import { VECTOR_STORE_NAME } from './lib/rag';
+import { docsAssistantMetricsRoute } from './metrics/route';
 import { startScheduleTool, stopScheduleTool } from './tools/schedule-tools';
 import { ingestPagesWorkflow } from './workflows/ingest-pages-workflow';
 import { pageSummaryWorkflow } from './workflows/page-summary-workflow';
@@ -76,6 +77,8 @@ export const mastra = new Mastra({
       // POST /chat/:agentId streams an agent reply in the AI SDK v7 UI
       // message format, which the web app's useChat() consumes.
       chatRoute({ path: '/chat/:agentId', version: 'v7' }),
+      // GET /metrics/docs-assistant: outcome, cost and latency report.
+      docsAssistantMetricsRoute,
     ],
   },
   // pgvector in the same database and schema, for the RAG example.

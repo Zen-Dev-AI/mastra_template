@@ -175,3 +175,50 @@ export const TriageResultSchema = z.object({
   answer: z.string(),
 });
 export type TriageResult = z.infer<typeof TriageResultSchema>;
+
+// docs-assistant run metrics (GET /metrics/docs-assistant)
+
+/**
+ * How a docs-assistant run ended. `resolved`: answered from the docs with a
+ * source. `escalated`: needs a person or another source (the docs don't
+ * cover it, or a safety guard stopped it). `failed`: errored, hit a limit
+ * (steps, spend, repeated tool failure) or gave no usable answer.
+ */
+export const RunOutcomeSchema = z.enum(['resolved', 'escalated', 'failed']);
+export type RunOutcome = z.infer<typeof RunOutcomeSchema>;
+
+const PercentilesSchema = z.object({
+  p50: z.number().nullable(),
+  p95: z.number().nullable(),
+});
+
+export const TokenBreakdownSchema = z.object({
+  input: z.number(),
+  cacheRead: z.number(),
+  cacheWrite: z.number(),
+  output: z.number(),
+  reasoning: z.number(),
+});
+export type TokenBreakdown = z.infer<typeof TokenBreakdownSchema>;
+
+export const DocsAssistantRunReportSchema = z.object({
+  window: z.object({ start: z.iso.datetime(), end: z.iso.datetime() }),
+  runs: z.number().int(),
+  outcomes: z.record(RunOutcomeSchema, z.number().int()),
+  /** Estimated USD, including guard and detector model calls in the run. */
+  cost: z.object({
+    total: z.number(),
+    perRun: z.number().nullable(),
+    /** Total cost of all runs divided by resolved runs. */
+    perResolved: z.number().nullable(),
+    unit: z.literal('USD'),
+  }),
+  tokens: TokenBreakdownSchema,
+  latencyMs: z.object({
+    total: PercentilesSchema,
+    timeToFirstToken: PercentilesSchema,
+  }),
+});
+export type DocsAssistantRunReport = z.infer<
+  typeof DocsAssistantRunReportSchema
+>;
