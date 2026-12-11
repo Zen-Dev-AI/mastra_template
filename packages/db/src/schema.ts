@@ -1,24 +1,6 @@
-import {
-  boolean,
-  pgTable,
-  text,
-  timestamp,
-  uuid,
-  varchar,
-} from 'drizzle-orm/pg-core';
-
-export const todos = pgTable('todos', {
-  id: uuid('id').defaultRandom().primaryKey(),
-  title: varchar('title', { length: 200 }).notNull(),
-  description: text('description'),
-  completed: boolean('completed').notNull().default(false),
-  createdAt: timestamp('created_at', { withTimezone: true })
-    .defaultNow()
-    .notNull(),
-  updatedAt: timestamp('updated_at', { withTimezone: true })
-    .defaultNow()
-    .notNull(),
-});
-
-export type TodoRecord = typeof todos.$inferSelect;
-export type NewTodoRecord = typeof todos.$inferInsert;
+// Drizzle table definitions for the app's own data (the `public` schema).
+// Mastra keeps its data in the separate `mastra` schema and manages it itself.
+//
+// There are no app tables yet. Add one with `pgTable(...)`, then run
+// `pnpm db:generate` and `pnpm db:migrate` (see docs/adding-a-feature.md).
+export {};

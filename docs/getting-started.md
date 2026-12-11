@@ -48,7 +48,9 @@ Copy-Item apps/mastra/.env.example apps/mastra/.env
 | `API_PORT`          | `3001`                                                 | Port for the NestJS API server                                  |
 | `CORS_ORIGIN`       | `http://localhost:3000`                                | Allowed frontend origin (with `credentials: true`)              |
 | `VITE_API_URL`      | `http://localhost:3001`                                | Browser-side API base URL for `@repo/web`                       |
+| `VITE_MASTRA_URL`   | `http://localhost:4111`                                | Browser-side Mastra server URL for `@repo/web`                  |
 | `ANTHROPIC_API_KEY` | (none)                                                 | Model key for `@repo/mastra` agents (`apps/mastra/.env`)        |
+| `CORS_ORIGIN`       | `http://localhost:3000`                                | Web origin(s) allowed to call Mastra (`apps/mastra/.env`)       |
 
 ## 3. Start PostgreSQL & Run Migrations
 

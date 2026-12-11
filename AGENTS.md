@@ -10,20 +10,21 @@ Guidelines for coding agents and contributors working in this monorepo.
 - `apps/api` (`@repo/api`): NestJS 12 REST API (`nestjs-zod`, `nestjs-pino`, `helmet`, Vitest 4).
 - `apps/web` (`@repo/web`): TanStack Start (Vite 8, React 19, TanStack Router, TanStack Query, TanStack Form, Tailwind CSS v4, `ky`).
 - `apps/e2e` (`@repo/e2e`): Playwright E2E and API contract test suite.
-- `apps/mastra` (`@repo/mastra`): Mastra agents, tools, and workflows under `src/mastra/` (built and served by the `mastra` CLI, Studio on port 4111). Storage is `@mastra/pg` on `DATABASE_URL`, in the `mastra` schema.
+- `apps/mastra` (`@repo/mastra`): Mastra agents, tools, and workflows under `src/mastra/` (built and served by the `mastra` CLI, Studio on port 4111). Storage is `@mastra/pg` on `DATABASE_URL`, in the `mastra` schema. Its workflow I/O schemas live in `@repo/contracts/mastra`.
 
 ## Strict Architectural Rules
 
 1. **ESM everywhere:** All workspaces use `"type": "module"`.
 2. **`.js` extensions in `NodeNext`:** Always use `.js` extensions on relative imports in `packages/contracts`, `packages/db`, `apps/api`, and `apps/e2e`. `apps/mastra` uses `Bundler` resolution (the `mastra` CLI bundles it), so its relative imports have no extension.
 3. **Dependency boundaries:**
-   - `apps/web` MUST ONLY import `@repo/contracts` — never `@repo/db` or server-only packages.
+   - `apps/web` MUST ONLY import `@repo/contracts` from the workspace — never `@repo/db`, `@repo/mastra` or server-only packages. It talks to Mastra through the browser clients `@mastra/client-js` and AI SDK UI (`ai`, `@ai-sdk/react`).
    - `packages/contracts` MUST NOT import Drizzle, NestJS, or React.
    - `apps/mastra` MUST NOT write to the `public` schema: Mastra owns the `mastra` schema, Drizzle owns `public`.
 4. **Contract-first validation:**
    - Define request/response/error schemas in `@repo/contracts` using Zod v4 (`z.uuid()`, `z.iso.datetime()`).
    - Wrap schemas with `createZodDto()` in `apps/api` and decorate handlers with `@ZodSerializerDto(...)`.
    - In `apps/web`, put API calls in `src/api/<entity>.ts` using the shared ky instance from `src/api/client.ts`, and parse every response with its `@repo/contracts` schema.
+   - Mastra calls work the same way: `src/api/mastra-client.ts` holds the shared `MastraClient`, and workflow results are parsed with the `@repo/contracts/mastra` schemas the workflows themselves declare. Streaming chat uses `useChat()` against the Mastra server's `/chat/:agentId` route.
 5. **NestJS DI & Testing:**
    - Do NOT use `import type` for classes injected in NestJS constructors (`emitDecoratorMetadata` needs the runtime class reference).
    - Co-locate unit tests (`*.spec.ts`) and test data factories (`*.factory.ts`) inside each feature folder (both are excluded from `dist/` by `tsconfig.build.json`).
@@ -34,8 +35,8 @@ Guidelines for coding agents and contributors working in this monorepo.
    - The app runs TanStack Start in SPA mode (no SSR, no server functions). Read config from `import.meta.env.VITE_*` via `lib/config.ts`, never `process.env`.
    - `router.tsx` is the only file at the `src` root (the TanStack Start entry). Everything else lives in a folder.
    - `api/`: API calls and query options. `lib/`: `config.ts` (env/config), `utils.ts` (`cn`), `helpers.ts` (reusable helpers).
-   - `pages/`: file-based routes, one folder per page (`pages/todos/index.tsx`). Page-only code goes in that page's `components/`, `hooks/` or `lib/`, which the route generator ignores.
-   - `components/`: components shared across pages. `components/ui/` holds shadcn primitives and `components/layouts/` the app shell.
+   - `pages/`: file-based routes, one folder per page (`pages/summaries/index.tsx`). Page-only code goes in that page's `components/`, `hooks/` or `lib/`, which the route generator ignores.
+   - `components/`: components shared across pages. `components/ui/` holds shadcn primitives, `components/layouts/` the app shell and `components/chat/` the agent chat.
    - `styles/globals.css` holds Tailwind and the shadcn theme; `generated/routeTree.gen.ts` is generated, never edit it.
 
 ## Mastra Skills

@@ -12,16 +12,22 @@ export function AppLayout({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-svh flex-col">
       <header className="border-b bg-background">
-        <nav className="mx-auto flex h-14 max-w-2xl items-center gap-6 px-4">
+        <nav className="mx-auto flex h-14 max-w-3xl items-center gap-6 px-4">
           <Link to="/" className="font-semibold">
             Starter
           </Link>
-          <Link to="/todos" {...navLinkProps}>
-            Todos
+          <Link to="/chat" {...navLinkProps}>
+            Chat
+          </Link>
+          <Link to="/summaries" {...navLinkProps}>
+            Summaries
+          </Link>
+          <Link to="/docs" {...navLinkProps}>
+            Docs
           </Link>
         </nav>
       </header>
-      <main className="mx-auto w-full max-w-2xl flex-1 px-4 py-10">
+      <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-10">
         {children}
       </main>
     </div>

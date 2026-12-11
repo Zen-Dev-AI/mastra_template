@@ -1,13 +1,14 @@
 import { createStep, createWorkflow } from '@mastra/core/workflows';
+import {
+  PageSummarySchema,
+  PageUrlInputSchema,
+  SummarySchema,
+} from '@repo/contracts/mastra';
 import { z } from 'zod';
 import { extractPageText } from '../lib/page-text';
 
 const MAX_PAGE_CHARS = 20_000;
 const FETCH_TIMEOUT_MS = 10_000;
-
-export const urlInputSchema = z.object({
-  url: z.url({ protocol: /^https?$/ }),
-});
 
 export const pageSchema = z.object({
   url: z.string(),
@@ -16,20 +17,10 @@ export const pageSchema = z.object({
   truncated: z.boolean(),
 });
 
-const summarySchema = z.object({
-  summary: z.string(),
-  keyPoints: z.array(z.string()),
-});
-
-export const pageSummarySchema = summarySchema.extend({
-  url: z.string(),
-  title: z.string().nullable(),
-});
-
 export const fetchPage = createStep({
   id: 'fetch-page',
   description: 'Downloads the page and extracts its title and plain text.',
-  inputSchema: urlInputSchema,
+  inputSchema: PageUrlInputSchema,
   outputSchema: pageSchema,
   // Network calls fail transiently: retry just this step.
   retries: 3,
@@ -64,7 +55,7 @@ export const summarize = createStep({
   id: 'summarize',
   description: 'Asks the summarizer agent for a summary and key points.',
   inputSchema: pageSchema,
-  outputSchema: pageSummarySchema,
+  outputSchema: PageSummarySchema,
   retries: 2,
   execute: async ({ inputData, mastra }) => {
     const prompt = [
@@ -77,7 +68,7 @@ export const summarize = createStep({
 
     const response = await mastra
       .getAgent('summarizer')
-      .generate(prompt, { structuredOutput: { schema: summarySchema } });
+      .generate(prompt, { structuredOutput: { schema: SummarySchema } });
 
     return { url: inputData.url, title: inputData.title, ...response.object };
   },
@@ -87,8 +78,8 @@ export const summarize = createStep({
 export const pageSummaryWorkflow = createWorkflow({
   id: 'page-summary',
   description: 'Fetches a web page and summarizes it.',
-  inputSchema: urlInputSchema,
-  outputSchema: pageSummarySchema,
+  inputSchema: PageUrlInputSchema,
+  outputSchema: PageSummarySchema,
 })
   .then(fetchPage)
   .then(summarize)

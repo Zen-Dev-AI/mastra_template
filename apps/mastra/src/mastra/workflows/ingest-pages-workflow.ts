@@ -1,5 +1,9 @@
 import { createStep, createWorkflow } from '@mastra/core/workflows';
 import { PgVector } from '@mastra/pg';
+import {
+  IngestPagesInputSchema,
+  IngestPagesResultSchema,
+} from '@repo/contracts/mastra';
 import { z } from 'zod';
 import {
   chunkPage,
@@ -10,25 +14,6 @@ import {
 } from '../lib/rag';
 import { fetchPage, pageSchema } from './page-summary-workflow';
 
-const ingestInputSchema = z.object({
-  urls: z
-    .array(z.url({ protocol: /^https?$/ }))
-    .min(1)
-    .max(20),
-});
-
-const ingestResultSchema = z.object({
-  indexName: z.string(),
-  totalChunks: z.number(),
-  pages: z.array(
-    z.object({
-      url: z.string(),
-      title: z.string().nullable(),
-      chunks: z.number(),
-    }),
-  ),
-});
-
 /**
  * Chunks each page, embeds the chunks locally and writes them to pgvector.
  * Re-ingesting a URL replaces its old chunks, so the index never holds stale
@@ -38,7 +23,7 @@ export const indexPages = createStep({
   id: 'index-pages',
   description: 'Chunks, embeds and stores the fetched pages.',
   inputSchema: z.array(pageSchema),
-  outputSchema: ingestResultSchema,
+  outputSchema: IngestPagesResultSchema,
   execute: async ({ inputData, mastra }) => {
     const vectorStore = mastra.getVector(VECTOR_STORE_NAME);
     if (!(vectorStore instanceof PgVector)) {
@@ -90,8 +75,8 @@ export const ingestPagesWorkflow = createWorkflow({
   id: 'ingest-pages',
   description:
     'Fetches web pages and stores them as embedded chunks for the docs assistant.',
-  inputSchema: ingestInputSchema,
-  outputSchema: ingestResultSchema,
+  inputSchema: IngestPagesInputSchema,
+  outputSchema: IngestPagesResultSchema,
 })
   .map(async ({ inputData }) => inputData.urls.map((url) => ({ url })))
   .foreach(fetchPage, { concurrency: 3 })

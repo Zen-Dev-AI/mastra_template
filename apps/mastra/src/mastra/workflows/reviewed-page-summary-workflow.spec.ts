@@ -1,21 +1,17 @@
 import { Mastra } from '@mastra/core/mastra';
 import { InMemoryStore } from '@mastra/core/storage';
 import { createWorkflow } from '@mastra/core/workflows';
+import { PageSummarySchema, ReviewOutcomeSchema } from '@repo/contracts/mastra';
 import { describe, expect, it } from 'vitest';
-import { pageSummarySchema } from './page-summary-workflow';
-import {
-  formatNote,
-  reviewOutcomeSchema,
-  reviewSummary,
-} from './reviewed-page-summary-workflow';
+import { formatNote, reviewSummary } from './reviewed-page-summary-workflow';
 
 // Just the review part of reviewed-page-summary, so the tests need neither
 // the network nor a model. Resuming reads the run's saved snapshot, so the
 // workflow is registered on a Mastra instance with in-memory storage.
 const reviewTestWorkflow = createWorkflow({
   id: 'review-test',
-  inputSchema: pageSummarySchema,
-  outputSchema: reviewOutcomeSchema,
+  inputSchema: PageSummarySchema,
+  outputSchema: ReviewOutcomeSchema,
 })
   .then(reviewSummary)
   .then(formatNote)

@@ -12,11 +12,20 @@ function HomePage() {
         TypeScript Monorepo Starter
       </h1>
       <p className="text-muted-foreground">
-        Turborepo + pnpm + NestJS 12 + Drizzle ORM + TanStack Start + Zod v4.
+        Turborepo + pnpm + NestJS 12 + Drizzle ORM + TanStack Start + Zod v4,
+        with Mastra agents and workflows.
       </p>
-      <Button asChild>
-        <Link to="/todos">Open Todos</Link>
-      </Button>
+      <div className="flex flex-wrap gap-2">
+        <Button asChild>
+          <Link to="/chat">Chat with an agent</Link>
+        </Button>
+        <Button asChild variant="outline">
+          <Link to="/summaries">Summarize a page</Link>
+        </Button>
+        <Button asChild variant="outline">
+          <Link to="/docs">Ask the docs</Link>
+        </Button>
+      </div>
     </section>
   );
 }

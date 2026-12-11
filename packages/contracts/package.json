@@ -8,13 +8,13 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
-    "./todos": {
-      "types": "./dist/todos.d.ts",
-      "import": "./dist/todos.js"
-    },
     "./errors": {
       "types": "./dist/errors.d.ts",
       "import": "./dist/errors.js"
+    },
+    "./mastra": {
+      "types": "./dist/mastra.d.ts",
+      "import": "./dist/mastra.js"
     }
   },
   "scripts": {

@@ -1,20 +1,17 @@
 import { createStep, createWorkflow } from '@mastra/core/workflows';
-import { z } from 'zod';
 import {
-  fetchPage,
-  pageSummarySchema,
-  summarize,
-  urlInputSchema,
-} from './page-summary-workflow';
+  PageSummarySchema,
+  PageUrlInputSchema,
+  REVIEW_STEP_ID,
+  ReviewDecisionSchema,
+  type ReviewOutcome,
+  ReviewOutcomeSchema,
+  ReviewRequestSchema,
+} from '@repo/contracts/mastra';
+import { z } from 'zod';
+import { fetchPage, summarize } from './page-summary-workflow';
 
-const reviewedSummarySchema = pageSummarySchema.extend({
-  comment: z.string().nullable(),
-});
-
-export const reviewOutcomeSchema = z.object({
-  decision: z.enum(['approved', 'rejected']),
-  url: z.string(),
-  markdown: z.string().nullable(),
+const reviewedSummarySchema = PageSummarySchema.extend({
   comment: z.string().nullable(),
 });
 
@@ -24,26 +21,14 @@ export const reviewOutcomeSchema = z.object({
  * resumed later from Studio, the API or code.
  */
 export const reviewSummary = createStep({
-  id: 'review-summary',
+  id: REVIEW_STEP_ID,
   description: 'Waits for a person to approve, edit or reject the summary.',
-  inputSchema: pageSummarySchema,
+  inputSchema: PageSummarySchema,
   outputSchema: reviewedSummarySchema,
   // What the reviewer sees while the run is paused.
-  suspendSchema: z.object({
-    message: z.string(),
-    summary: z.string(),
-    keyPoints: z.array(z.string()),
-  }),
+  suspendSchema: ReviewRequestSchema,
   // What the reviewer sends back to resume the run.
-  resumeSchema: z.object({
-    approved: z.boolean(),
-    summary: z
-      .string()
-      .min(1)
-      .optional()
-      .describe('An edited summary to use instead of the generated one.'),
-    comment: z.string().optional(),
-  }),
+  resumeSchema: ReviewDecisionSchema,
   execute: async ({ inputData, resumeData, suspend, bail }) => {
     if (!resumeData) {
       return await suspend({
@@ -56,7 +41,7 @@ export const reviewSummary = createStep({
     const comment = resumeData.comment ?? null;
     if (!resumeData.approved) {
       // Ends the run successfully and skips the remaining steps.
-      return bail<z.infer<typeof reviewOutcomeSchema>>({
+      return bail<ReviewOutcome>({
         decision: 'rejected',
         url: inputData.url,
         markdown: null,
@@ -77,7 +62,7 @@ export const formatNote = createStep({
   id: 'format-note',
   description: 'Formats the approved summary as a Markdown note.',
   inputSchema: reviewedSummarySchema,
-  outputSchema: reviewOutcomeSchema,
+  outputSchema: ReviewOutcomeSchema,
   execute: async ({ inputData }) => {
     const markdown = [
       `# ${inputData.title ?? inputData.url}`,
@@ -109,8 +94,8 @@ export const reviewedPageSummaryWorkflow = createWorkflow({
   id: 'reviewed-page-summary',
   description:
     'Fetches and summarizes a web page, then waits for a person to approve the summary.',
-  inputSchema: urlInputSchema,
-  outputSchema: reviewOutcomeSchema,
+  inputSchema: PageUrlInputSchema,
+  outputSchema: ReviewOutcomeSchema,
 })
   .then(fetchPage)
   .then(summarize)

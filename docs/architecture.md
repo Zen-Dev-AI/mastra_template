@@ -26,18 +26,20 @@ All workspaces use ESM (`"type": "module"`) and link internal packages via pnpm'
 ```mermaid
 flowchart TD
   web["@repo/web (TanStack Start)"] --> contracts["@repo/contracts (Zod v4)"]
+  web -. "HTTP: client-js, useChat" .-> mastra
   api["@repo/api (NestJS 12)"] --> contracts
   api --> db["@repo/db (Drizzle + Postgres)"]
   e2e["@repo/e2e (Playwright)"] --> contracts
   e2e --> db
   db --> contracts
   mastra["@repo/mastra (Mastra)"] --> pg[("Postgres, mastra schema")]
+  mastra --> contracts
 ```
 
 ### Strict Rules
 
 1. **`@repo/contracts` has zero framework or database dependencies** — only `zod` v4. All timestamps crossing the API boundary are serialized ISO 8601 strings (`z.iso.datetime()`).
-2. **`@repo/web` MUST ONLY import `@repo/contracts`** — never `@repo/db` or Node/server-only packages.
+2. **`@repo/web` MUST ONLY import `@repo/contracts`** from the workspace — never `@repo/db`, `@repo/mastra` or Node/server-only packages. The browser calls the NestJS API (`VITE_API_URL`) for app data and the Mastra server (`VITE_MASTRA_URL`) directly for agents and workflows, using `@mastra/client-js` and AI SDK UI. Mastra workflow inputs and outputs are typed by `@repo/contracts/mastra`, which the workflows also use.
 3. **`@repo/api` and `@repo/e2e`** may import both `@repo/contracts` and `@repo/db`.
 4. **Explicit `.js` extensions on relative imports** are required in all `NodeNext` workspaces (`packages/contracts`, `packages/db`, `apps/api`, `apps/e2e`).
 
@@ -77,7 +79,7 @@ Defined in `turbo.json`:
 
 ## Contract-First Validation Flow
 
-1. **Define once** in `@repo/contracts` (e.g. `packages/contracts/src/todos.ts`).
+1. **Define once** in `@repo/contracts` (e.g. `packages/contracts/src/mastra.ts`).
 2. **Backend validation & serialization (`@repo/api`)**:
    - Wrap schemas using `createZodDto()` from `nestjs-zod`.
    - `ZodValidationPipe` and `ZodSerializerInterceptor` are registered globally in `AppModule`.

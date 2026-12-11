@@ -17,12 +17,14 @@
     "clean": "node -e \"require('node:fs').rmSync('.mastra', { recursive: true, force: true })\""
   },
   "dependencies": {
+    "@mastra/ai-sdk": "^1.12.3",
     "@mastra/core": "^1.89.0",
     "@mastra/fastembed": "^1.4.0",
     "@mastra/memory": "^1.44.0",
     "@mastra/observability": "^1.25.1",
     "@mastra/pg": "^1.40.1",
     "@mastra/rag": "^2.8.3",
+    "@repo/contracts": "workspace:*",
     "zod": "^4.0.0"
   },
   "devDependencies": {

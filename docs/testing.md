@@ -19,7 +19,7 @@ This monorepo combines **Vitest 4** for fast unit tests and **Playwright** for e
   beforeEach(() => testDb.reset());
   ```
 
-  Reference: `apps/api/src/todos/todos.service.spec.ts`. `@repo/db/testing` is a separate entry point, so production code never loads PGlite; a workspace that uses it adds `@electric-sql/pglite` as a devDependency.
+  The starter's removed Todos slice used this in `todos.service.spec.ts` (find it with `git log --diff-filter=D --oneline -- apps/api/src/todos`). `@repo/db/testing` is a separate entry point, so production code never loads PGlite; a workspace that uses it adds `@electric-sql/pglite` as a devDependency.
 
 Run all unit tests via Turborepo:
 
@@ -40,7 +40,7 @@ Playwright tests live in `apps/e2e/tests/` and are configured in `apps/e2e/playw
 - **Isolated from dev, no Docker:** settings live in `apps/e2e/setup/env.ts`. The suite starts its own servers (`@repo/api` on `http://localhost:3101`, `@repo/web` on `http://localhost:3100`) and never reuses running ones, so it is safe to run while `pnpm dev` is up.
 - **Global setup (`apps/e2e/setup/global-setup.ts`):** starts a migrated in-memory PGlite and serves it over TCP on `127.0.0.1:5434` with `@electric-sql/pglite-socket`. The API under test and the fixtures connect to it with their normal Postgres driver. It is discarded when the run ends.
 - **Database Fixture (`apps/e2e/fixtures/db.fixture.ts`):** Extends `@playwright/test` with `db` and `resetDb` fixtures using `createDb()` from `@repo/db`. Each test empties every table in the public schema (`TRUNCATE ... RESTART IDENTITY CASCADE`) for deterministic runs.
-- **Contract Assertions:** API tests parse responses with Zod schemas imported from `@repo/contracts` (`TodoResponseSchema`, `TodoListResponseSchema`, `DeleteTodoResponseSchema`, etc.).
+- **Contract Assertions:** API tests parse responses with Zod schemas imported from `@repo/contracts` (for example `ApiErrorResponseSchema` in `apps/e2e/tests/smoke.spec.ts`).
 
 ### Running E2E Tests Locally
 

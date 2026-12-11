@@ -1,3 +1,4 @@
+import { chatRoute } from '@mastra/ai-sdk';
 import { Mastra } from '@mastra/core/mastra';
 import {
   MastraStorageExporter,
@@ -20,6 +21,13 @@ if (!connectionString) {
   throw new Error('DATABASE_URL is not set (see apps/mastra/.env.example).');
 }
 
+// Browser origins allowed to call this server (the web app). Studio is served
+// from this server itself, so it needs no entry.
+const corsOrigins = (process.env.CORS_ORIGIN ?? 'http://localhost:3000')
+  .split(',')
+  .map((origin) => origin.trim())
+  .filter(Boolean);
+
 export const mastra = new Mastra({
   agents: {
     agent,
@@ -40,6 +48,14 @@ export const mastra = new Mastra({
     connectionString,
     schemaName: 'mastra',
   }),
+  server: {
+    cors: { origin: corsOrigins },
+    apiRoutes: [
+      // POST /chat/:agentId streams an agent reply in the AI SDK v7 UI
+      // message format, which the web app's useChat() consumes.
+      chatRoute({ path: '/chat/:agentId', version: 'v7' }),
+    ],
+  },
   // pgvector in the same database and schema, for the RAG example.
   vectors: {
     [VECTOR_STORE_NAME]: new PgVector({
