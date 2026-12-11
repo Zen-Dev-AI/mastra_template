@@ -32,3 +32,5 @@ In the first live test, the model saw its earlier answer about a page but no tra
 - An old `web_fetch` result is removed and other tools are kept.
 - A control run without processors still sends it.
 - The limiter drops the oldest message once the prompt is over its limit.
+
+Both processors also rewrite earlier turns, which invalidates Claude's earlier thinking blocks. See [Thinking blocks and memory](./thinking-blocks-and-memory.md) for why that doesn't fail the request.
