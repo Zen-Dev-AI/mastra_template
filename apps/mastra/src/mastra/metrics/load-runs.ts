@@ -45,10 +45,16 @@ interface RootSpan {
   output?: unknown;
 }
 
-function tripwireProcessorId(attributes: unknown): string | undefined | null {
-  const tripwire = (attributes as { tripwireAbort?: { processorId?: string } })
-    ?.tripwireAbort;
-  return tripwire ? tripwire.processorId : null;
+interface TripwireAbort {
+  processorId?: string;
+  reason?: string;
+}
+
+function tripwireOf(attributes: unknown): TripwireAbort | null {
+  return (
+    (attributes as { tripwireAbort?: TripwireAbort } | undefined)
+      ?.tripwireAbort ?? null
+  );
 }
 
 /**
@@ -60,9 +66,9 @@ export function outcomeFor(
   span: Pick<RootSpan, 'error' | 'attributes' | 'output'>,
   tagged: RunOutcome | undefined,
 ): RunOutcome {
-  const processorId = tripwireProcessorId(span.attributes);
-  if (processorId !== null) {
-    return outcomeForTripwire(processorId);
+  const tripwire = tripwireOf(span.attributes);
+  if (tripwire) {
+    return outcomeForTripwire(tripwire.processorId, tripwire.reason);
   }
   if (span.error) {
     return 'failed';

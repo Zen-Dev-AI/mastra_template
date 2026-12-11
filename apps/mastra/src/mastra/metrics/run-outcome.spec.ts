@@ -50,6 +50,24 @@ describe('outcomeForTripwire', () => {
     expect(outcomeForTripwire('stop-repeated-tool-failure')).toBe('failed');
     expect(outcomeForTripwire(undefined)).toBe('failed');
   });
+
+  it('counts a guard whose own model call failed as failed, not escalated', () => {
+    expect(
+      outcomeForTripwire(
+        'pii-detector',
+        'PII detection failed because the internal model call failed',
+      ),
+    ).toBe('failed');
+    expect(
+      outcomeForTripwire(
+        'block-injected-passages',
+        'Blocked: a retrieved passage looks like a prompt injection (Prompt injection detection failed because the internal model call failed).',
+      ),
+    ).toBe('failed');
+    expect(outcomeForTripwire('pii-detector', 'Blocked: PII detected')).toBe(
+      'escalated',
+    );
+  });
 });
 
 describe('TagRunOutcome', () => {

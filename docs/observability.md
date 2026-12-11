@@ -19,13 +19,13 @@ The metrics are in `mastra.mastra_metric_events` and the spans in `mastra.mastra
 
 **Outcome tag.** `TagRunOutcome` (`apps/mastra/src/mastra/metrics/run-outcome.ts`) is an output processor on the docs assistant. It emits a `docs_assistant_run_outcome` metric (value 1, label `outcome`) on the run's trace:
 
-| Outcome     | Meaning                                                                                                                                                                                 |
-| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `resolved`  | Answered from the docs, with a source URL.                                                                                                                                              |
-| `escalated` | Needs a person or another source. Either the answer says the docs don't cover the question or cites no source, or a safety guard (prompt injection, injected passages) stopped the run. |
-| `failed`    | An error; a limit (spend cap, repeated tool failure, step limit); or no usable answer.                                                                                                  |
+| Outcome     | Meaning                                                                                                                                                                                      |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `resolved`  | Answered from the docs, with a source URL.                                                                                                                                                   |
+| `escalated` | Needs a person or another source. Either the answer says the docs don't cover the question or cites no source, or a safety guard (prompt injection, injected passages, PII) stopped the run. |
+| `failed`    | An error; a limit (spend cap, repeated tool failure, step limit); a guard whose own model call failed; or no usable answer.                                                                  |
 
-A run a guard stops never reaches the output processor. The report reads the guard from the run span's `tripwireAbort` instead. Runs from before tagging are classified from the answer stored on the span.
+A run a guard stops never reaches the output processor. The report reads the guard from the run span's `tripwireAbort` instead. A guard that stopped the run because its own model call failed (a provider outage or rate limit, since the guards fail closed) counts as `failed`, not `escalated`: nothing there needs review. Runs from before tagging are classified from the answer stored on the span.
 
 **Report route.** `GET http://localhost:4111/metrics/docs-assistant?hours=24` (1 to 720 hours) returns `DocsAssistantRunReport` from `@repo/contracts/mastra`:
 

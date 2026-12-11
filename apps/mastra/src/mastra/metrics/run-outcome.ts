@@ -37,13 +37,25 @@ const SAFETY_GUARDS = new Set([
 ]);
 
 /**
- * Outcome of a run a guard stopped (its tripwire `processorId`). Safety
- * blocks escalate; limits (spend, repeated tool failure) and unknown guards
- * count as failures.
+ * How Mastra's model-backed guards word the tripwire when they fail closed
+ * because their own model call failed ("PII detection failed because the
+ * internal model call failed").
+ */
+const GUARD_MODEL_FAILED = /failed because the internal model call failed/;
+
+/**
+ * Outcome of a run a guard stopped (its tripwire `processorId` and reason).
+ * Safety blocks escalate; limits (spend, repeated tool failure), unknown
+ * guards, and guards whose own model call failed count as failures. The
+ * last are outages, not something a person should review.
  */
 export function outcomeForTripwire(
   processorId: string | undefined,
+  reason?: string,
 ): RunOutcome {
+  if (reason && GUARD_MODEL_FAILED.test(reason)) {
+    return 'failed';
+  }
   return processorId && SAFETY_GUARDS.has(processorId) ? 'escalated' : 'failed';
 }
 

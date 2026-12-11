@@ -33,4 +33,4 @@ A bad value stops the app at startup with an error naming the variable.
 
 With TTFT 250 ms, 40 tokens at 200 tokens/s and a 30% 429 rate, six docs-assistant requests all succeeded. One took 1.5 s with no faults; the others took 4.4 to 7 s because of Mastra's retry backoff.
 
-The logs also showed `[PIIDetector] Detection agent failed, allowing content`. When its model call fails, Mastra's `PIIDetector` **fails open** and lets the content through unchecked. Under real rate limiting, the PII redaction on the docs assistant would quietly stop working. Worth a follow-up: fail closed, or alert on it.
+The logs also showed `[PIIDetector] Detection agent failed, allowing content`. By default, Mastra's `PIIDetector` **fails open**: when its model call fails, it lets the content through unchecked. Both PII guards now fail closed (see [Guardrails](./guardrails.md)). With `MOCK_MODEL_RATE_LIMIT_RATE=1`, a question containing an email is blocked with a tripwire after about 6 s of retries, and no text is returned. Under load, expect guard failures to show up as blocked runs (outcome `failed` in the [metrics](./observability.md)), not as unredacted answers.

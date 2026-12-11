@@ -8,6 +8,16 @@ describe('outcomeFor', () => {
       attributes: { tripwireAbort: { processorId: 'cap-run-spend' } },
     };
     expect(outcomeFor(blocked, 'resolved')).toBe('failed');
+    const guardDown = {
+      attributes: {
+        tripwireAbort: {
+          processorId: 'prompt-injection-detector',
+          reason:
+            'Prompt injection detection failed because the internal model call failed',
+        },
+      },
+    };
+    expect(outcomeFor(guardDown, 'resolved')).toBe('failed');
     expect(outcomeFor({ error: { message: 'x' } }, 'resolved')).toBe('failed');
     expect(outcomeFor({}, 'escalated')).toBe('escalated');
     expect(

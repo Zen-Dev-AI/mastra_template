@@ -1,5 +1,6 @@
 import {
   PIIDetector,
+  type PIIDetectorOptions,
   PromptInjectionDetector,
   type PromptInjectionOptions,
 } from '@mastra/core/processors';
@@ -9,7 +10,6 @@ import { CapRunSpend } from './run-spend';
 import { StopRepeatedToolFailure } from './tool-failures';
 import { chooseModel } from '../lib/load-test-model';
 
-/** The docs assistant's model; the spend cap prices its steps with it. */
 /**
  * Fallback pricing model for the spend cap, used only when a step doesn't
  * report its own model. The agent's real model depends on the role
@@ -61,13 +61,21 @@ export const blockPromptInjection = new PromptInjectionDetector({
   lastMessageOnly: true,
 });
 
-/** Masks emails, phone numbers, cards, SSNs and keys in the question. */
-export const redactPiiFromQuestion = new PIIDetector({
+export const piiRedaction: PIIDetectorOptions = {
   model: chooseModel(GUARD_MODEL),
   strategy: 'redact',
   redactionMethod: 'placeholder',
   detectionTypes: REGEX_PII_TYPES,
   threshold: 0.6,
+  // Fail closed, like the injection checks. Mastra's default ('warn') logs
+  // the failed model call and lets the text through unredacted, so a 429
+  // from the provider would quietly switch redaction off.
+  errorStrategy: 'strict',
+};
+
+/** Masks emails, phone numbers, cards, SSNs and keys in the question. */
+export const redactPiiFromQuestion = new PIIDetector({
+  ...piiRedaction,
   lastMessageOnly: true,
 });
 
@@ -82,13 +90,7 @@ export const blockInjectedPassages = new BlockInjectedPassages(
 );
 
 /** Masks the same PII types if they appear in the answer. */
-export const redactPiiFromAnswer = new PIIDetector({
-  model: chooseModel(GUARD_MODEL),
-  strategy: 'redact',
-  redactionMethod: 'placeholder',
-  detectionTypes: REGEX_PII_TYPES,
-  threshold: 0.6,
-});
+export const redactPiiFromAnswer = new PIIDetector(piiRedaction);
 
 /**
  * Stops a run whose estimated cost reaches the cap, checked before each step.
