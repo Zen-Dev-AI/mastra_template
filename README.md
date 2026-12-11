@@ -2,7 +2,7 @@
 
 A lean, production-ready TypeScript monorepo starter using **Turborepo**, **pnpm workspaces**, **NestJS 12**, **Drizzle ORM (PostgreSQL)**, **TanStack Start**, **Tailwind CSS v4**, **Zod v4**, **Oxlint**, **Vitest**, **Playwright**, and **Mastra** (AI agents).
 
-Includes in-app pages for Mastra agents and workflows (chat, page summaries with human review, RAG over docs) built with TanStack Query (`@tanstack/react-query`) and TanStack Form (`@tanstack/react-form`), plus structured Pino logging, `helmet`, graceful shutdown, and `/health` + `/health/ready` checks.
+Includes in-app pages for Mastra agents and workflows (chat, page summaries with human review, RAG over docs, classifier-routed triage), an eval gate for the docs assistant (`pnpm eval`), built with TanStack Query (`@tanstack/react-query`) and TanStack Form (`@tanstack/react-form`), plus structured Pino logging, `helmet`, graceful shutdown, and `/health` + `/health/ready` checks.
 
 ## Quick Start
 

@@ -33,6 +33,50 @@ Run in watch mode for the API:
 pnpm --filter @repo/api test:watch
 ```
 
+## Evals (`apps/mastra`)
+
+Unit tests check code. Evals check answer quality, which changes with the model, the prompt and the indexed docs. The docs assistant has an eval gate: `pnpm eval` runs it on a golden set and fails when a score drops below its threshold.
+
+### What is scored
+
+Everything lives in `apps/mastra/src/mastra/evals/`.
+
+| Scorer                           | Kind                    | What it checks                                                                                                         | Threshold        |
+| -------------------------------- | ----------------------- | ---------------------------------------------------------------------------------------------------------------------- | ---------------- |
+| `docs-searched-before-answering` | gate (code)             | The agent called the docs search tool.                                                                                 | must average 1.0 |
+| `docs-cites-expected-source`     | gate (code)             | A covered answer cites the expected source URL. Skipped (`notScorable`) for uncovered items.                           | must average 1.0 |
+| `docs-answer-relevancy`          | judge                   | The answer addresses the question.                                                                                     | >= 0.8           |
+| `docs-answer-grounding`          | judge                   | Every claim is supported by the passages the agent retrieved.                                                          | >= 0.8           |
+| `docs-coverage-handling`         | judge (golden set only) | Covered questions get the reference answer; uncovered ones get "the docs don't cover this", not an answer from memory. | >= 0.8           |
+
+- **Judges grade in categories** (`good`, `fair`, `poor`, mapped to 1, 0.5 and 0), using Mastra's `createClassifierScorer` with one question per classifier. Categories are easier to define and apply consistently than a 1-10 number.
+- **Judge model:** `claude-sonnet-5-5` (`JUDGE_MODEL_ID`). It is a bigger model than the Haiku agent, but the same family, so it may favour Claude-style answers (self-preference bias). A judge from another provider would avoid that; it needs another key.
+- The thresholds are `DOCS_EVAL_THRESHOLDS` in `docs-assistant-scorers.ts`. Raise them as the agent improves.
+
+### Golden dataset
+
+`evals/datasets/docs-assistant.golden.v1.json` holds the questions, each with an expected answer and, for covered questions, the expected source URL. Items with `covered: false` are deliberately outside the docs. It also lists its `corpus`: the pages the eval ingests before it runs, so results don't depend on what is in your local index.
+
+The file is versioned. When an item changes meaning, copy it to `.v2.json`, bump `version` and point `DOCS_ASSISTANT_GOLDEN_V1` (or a new constant) at it, so old reports stay comparable. `golden-dataset.ts` validates the file with Zod (unique ids, sources inside the corpus).
+
+### Running
+
+Needs Postgres (`docker compose up -d`, migrated) and `ANTHROPIC_API_KEY` in `apps/mastra/.env` (CI: in the environment).
+
+```bash
+pnpm eval
+```
+
+It ingests the corpus, asks each question, scores the answers and fails unless the verdict is `passed`. A judge below its threshold gives the verdict `scored`, which also fails. The full result, with each item's answer and scores, is written to `apps/mastra/eval-reports/docs-assistant-golden.v<version>.json` (git-ignored). Scores are also stored in `mastra.mastra_scorers` with source `TEST`, and show in Studio under the scorers.
+
+One run makes about 40 model calls (10 Haiku answers, 30 Sonnet judgements) and takes under a minute.
+
+`pnpm eval` is separate from `pnpm test`: unit tests stay offline and deterministic, and mock the judge (`docs-assistant-scorers.spec.ts` passes a fake decision model). The repo has no CI workflow yet; a CI job would run `pnpm eval` with the key as a secret and Postgres as a service.
+
+### Live scoring
+
+The relevancy and grounding judges are also attached to the docs assistant (`scorers` on the agent), so they grade a sample of real answers in the background without slowing the reply. `DOCS_ASSISTANT_SCORE_SAMPLE_RATE` (0 to 1, default `0.1`) sets the share; Mastra decides per trace, so the same trace always gets the same decision. Live scores are stored with source `LIVE`. Coverage handling isn't live, because it needs ground truth.
+
 ## Playwright E2E Tests (`apps/e2e`)
 
 Playwright tests live in `apps/e2e/tests/` and are configured in `apps/e2e/playwright.config.ts`:

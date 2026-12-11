@@ -13,6 +13,12 @@ export const VECTOR_STORE_NAME = 'pgVector';
 export const DOCS_INDEX = 'docs_chunks';
 
 /**
+ * Key of the docs search tool on the docs assistant. Tool calls are recorded
+ * under this name, which the eval scorers use to find retrieved passages.
+ */
+export const SEARCH_DOCS_TOOL_KEY = 'searchDocsTool';
+
+/**
  * Local embedding model (BAAI bge-small-en-v1.5 via ONNX). Runs on the CPU,
  * needs no API key, and downloads its weights (~130 MB) once to
  * ~/.cache/mastra/fastembed-models on first use.

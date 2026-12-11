@@ -42,15 +42,16 @@ Copy-Item apps/mastra/.env.example apps/mastra/.env
 
 ### Key Environment Variables
 
-| Variable            | Default                                                | Description                                                     |
-| ------------------- | ------------------------------------------------------ | --------------------------------------------------------------- |
-| `DATABASE_URL`      | `postgresql://postgres:postgres@localhost:5433/app_db` | PostgreSQL connection string used by `@repo/db` and `@repo/api` |
-| `API_PORT`          | `3001`                                                 | Port for the NestJS API server                                  |
-| `CORS_ORIGIN`       | `http://localhost:3000`                                | Allowed frontend origin (with `credentials: true`)              |
-| `VITE_API_URL`      | `http://localhost:3001`                                | Browser-side API base URL for `@repo/web`                       |
-| `VITE_MASTRA_URL`   | `http://localhost:4111`                                | Browser-side Mastra server URL for `@repo/web`                  |
-| `ANTHROPIC_API_KEY` | (none)                                                 | Model key for `@repo/mastra` agents (`apps/mastra/.env`)        |
-| `CORS_ORIGIN`       | `http://localhost:3000`                                | Web origin(s) allowed to call Mastra (`apps/mastra/.env`)       |
+| Variable                           | Default                                                | Description                                                                             |
+| ---------------------------------- | ------------------------------------------------------ | --------------------------------------------------------------------------------------- |
+| `DATABASE_URL`                     | `postgresql://postgres:postgres@localhost:5433/app_db` | PostgreSQL connection string used by `@repo/db` and `@repo/api`                         |
+| `API_PORT`                         | `3001`                                                 | Port for the NestJS API server                                                          |
+| `CORS_ORIGIN`                      | `http://localhost:3000`                                | Allowed frontend origin (with `credentials: true`)                                      |
+| `VITE_API_URL`                     | `http://localhost:3001`                                | Browser-side API base URL for `@repo/web`                                               |
+| `VITE_MASTRA_URL`                  | `http://localhost:4111`                                | Browser-side Mastra server URL for `@repo/web`                                          |
+| `ANTHROPIC_API_KEY`                | (none)                                                 | Model key for `@repo/mastra` agents (`apps/mastra/.env`)                                |
+| `CORS_ORIGIN`                      | `http://localhost:3000`                                | Web origin(s) allowed to call Mastra (`apps/mastra/.env`)                               |
+| `DOCS_ASSISTANT_SCORE_SAMPLE_RATE` | `0.1`                                                  | Share (0 to 1) of live docs-assistant answers graded by the judges (`apps/mastra/.env`) |
 
 ## 3. Start PostgreSQL & Run Migrations
 
@@ -79,17 +80,18 @@ Turborepo automatically builds `@repo/contracts` and `@repo/db` first (`dependsO
 
 ## Common Root Commands
 
-| Command             | Description                                                           |
-| ------------------- | --------------------------------------------------------------------- |
-| `pnpm dev`          | Start all workspaces in watch/dev mode                                |
-| `pnpm build`        | Build all packages and apps via Turborepo                             |
-| `pnpm lint`         | Run type-aware Oxlint across all workspaces                           |
-| `pnpm format`       | Format project files with Oxfmt                                       |
-| `pnpm format:check` | Check formatting with Oxfmt (or `pnpm turbo format:check`)            |
-| `pnpm typecheck`    | Run TypeScript typechecking across all workspaces                     |
-| `pnpm test`         | Run Vitest unit tests across workspaces                               |
-| `pnpm db:generate`  | Generate a new Drizzle SQL migration from `packages/db/src/schema.ts` |
-| `pnpm db:migrate`   | Apply pending Drizzle migrations to PostgreSQL                        |
-| `pnpm db:push`      | Push schema directly to PostgreSQL (dev prototyping only)             |
-| `pnpm test:e2e`     | Run the Playwright E2E test suite                                     |
-| `pnpm clean`        | Remove build artifacts across all workspaces                          |
+| Command             | Description                                                                                                                  |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm dev`          | Start all workspaces in watch/dev mode                                                                                       |
+| `pnpm build`        | Build all packages and apps via Turborepo                                                                                    |
+| `pnpm lint`         | Run type-aware Oxlint across all workspaces                                                                                  |
+| `pnpm format`       | Format project files with Oxfmt                                                                                              |
+| `pnpm format:check` | Check formatting with Oxfmt (or `pnpm turbo format:check`)                                                                   |
+| `pnpm typecheck`    | Run TypeScript typechecking across all workspaces                                                                            |
+| `pnpm test`         | Run Vitest unit tests across workspaces                                                                                      |
+| `pnpm db:generate`  | Generate a new Drizzle SQL migration from `packages/db/src/schema.ts`                                                        |
+| `pnpm db:migrate`   | Apply pending Drizzle migrations to PostgreSQL                                                                               |
+| `pnpm db:push`      | Push schema directly to PostgreSQL (dev prototyping only)                                                                    |
+| `pnpm test:e2e`     | Run the Playwright E2E test suite                                                                                            |
+| `pnpm eval`         | Run the docs-assistant evals against real models; fails below the thresholds (see [Testing](./testing.md#evals-apps-mastra)) |
+| `pnpm clean`        | Remove build artifacts across all workspaces                                                                                 |

@@ -10,6 +10,7 @@ import { agent } from './agents/agent';
 import { docsAssistantAgent } from './agents/docs-assistant-agent';
 import { learningCoachAgent } from './agents/learning-coach-agent';
 import { summarizerAgent } from './agents/summarizer-agent';
+import { docsAssistantScorers } from './evals';
 import { VECTOR_STORE_NAME } from './lib/rag';
 import { startScheduleTool, stopScheduleTool } from './tools/schedule-tools';
 import { ingestPagesWorkflow } from './workflows/ingest-pages-workflow';
@@ -46,6 +47,8 @@ export const mastra = new Mastra({
     reviewedTriageWorkflow,
   },
   classifiers: { triage: triageClassifier },
+  // Registered so live and eval scores can be stored (mastra_scorers).
+  scorers: docsAssistantScorers,
   tools: { startScheduleTool, stopScheduleTool },
   // Shares the docker-compose Postgres, in its own schema so Mastra's tables
   // never mix with the Drizzle-managed ones in `public`.
