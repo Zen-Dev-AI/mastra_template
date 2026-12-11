@@ -1,5 +1,7 @@
 import { Agent } from '@mastra/core/agent';
-import { createVectorQueryTool } from '@mastra/rag';
+import { createTool } from '@mastra/core/tools';
+import { PgVector } from '@mastra/pg';
+import { z } from 'zod';
 import { memorySafeAnthropicOptions } from '../lib/anthropic-options';
 import {
   docsAnswerGrounding,
@@ -12,29 +14,58 @@ import {
   docsAssistantInputGuards,
   docsAssistantOutputGuards,
 } from '../guardrails/docs-assistant-guards';
-import {
-  DOCS_INDEX,
-  embedder,
-  SEARCH_DOCS_TOOL_KEY,
-  VECTOR_STORE_NAME,
-} from '../lib/rag';
+import { createReranker, embedQuery, searchDocs } from '../lib/docs-search';
+import { SEARCH_DOCS_TOOL_KEY, VECTOR_STORE_NAME } from '../lib/rag';
 import { TagRunOutcome } from '../metrics/run-outcome';
 
 /**
- * Semantic search over the pages stored by the ingest-pages workflow. The
- * agent writes the search query; the tool embeds it with the same model used
- * at ingestion and returns the closest chunks with their URLs.
+ * Hybrid search over the pages stored by the ingest-pages workflow: vector
+ * similarity, optionally narrowed by topic and section metadata, with the
+ * candidates reranked before the top passages are returned. Settings live in
+ * lib/rag.ts.
  */
-export const searchDocsTool = createVectorQueryTool({
+const reranker = createReranker();
+
+export const searchDocsTool = createTool({
   id: 'search-docs',
   description:
-    'Searches the ingested documentation pages and returns the most relevant passages with their source URLs.',
-  vectorStoreName: VECTOR_STORE_NAME,
-  indexName: DOCS_INDEX,
-  model: embedder,
-  // Results below this cosine similarity are noise for bge-small.
-  databaseConfig: { pgvector: { minScore: 0.5 } },
-  includeSources: false,
+    'Searches the ingested documentation pages and returns the most relevant passages with their source URLs. Optionally narrow by topic (the URL path segment, e.g. "workflows", "agents", "memory", "rag") or section ("docs" for guides, "reference" for API reference). Leave both out when unsure.',
+  inputSchema: z.object({
+    queryText: z
+      .string()
+      .min(1)
+      .describe('What to search for, in your own words.'),
+    topic: z
+      .string()
+      .optional()
+      .describe('Topic from the URL path, e.g. "workflows".'),
+    section: z.enum(['docs', 'reference']).optional(),
+  }),
+  outputSchema: z.object({
+    relevantContext: z.array(
+      z.object({
+        text: z.string(),
+        url: z.string(),
+        title: z.string().nullable(),
+        topic: z.string().nullable(),
+        section: z.string().nullable(),
+        score: z.number(),
+      }),
+    ),
+  }),
+  execute: async (input, { mastra }) => {
+    const vectorStore = mastra?.getVector(VECTOR_STORE_NAME);
+    if (!(vectorStore instanceof PgVector)) {
+      throw new Error(
+        `Vector store "${VECTOR_STORE_NAME}" must be a PgVector.`,
+      );
+    }
+    return searchDocs(input, {
+      vectorStore,
+      embed: embedQuery,
+      scorer: reranker,
+    });
+  },
 });
 
 export const docsAssistantAgent = new Agent({
@@ -44,7 +75,7 @@ export const docsAssistantAgent = new Agent({
     'Answers questions from the documentation pages ingested by the ingest-pages workflow, with sources.',
   instructions: `You answer questions using only the documentation passages returned by the search-docs tool.
 
-Always search before answering. If the first search finds nothing useful, try once more with different wording.
+Always search before answering. If the first search finds nothing useful, try once more with different wording, or without a topic filter.
 
 Base every claim on the returned passages and list the source URLs you used at the end. If the passages don't answer the question, say that the ingested docs don't cover it instead of answering from general knowledge.
 

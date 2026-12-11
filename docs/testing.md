@@ -67,9 +67,25 @@ Needs Postgres (`docker compose up -d`, migrated) and `ANTHROPIC_API_KEY` in `ap
 pnpm eval
 ```
 
-It ingests the corpus, asks each question, scores the answers and fails unless the verdict is `passed`. A judge below its threshold gives the verdict `scored`, which also fails. The full result, with each item's answer and scores, is written to `apps/mastra/eval-reports/docs-assistant-golden.v<version>.json` (git-ignored). Scores are also stored in `mastra.mastra_scorers` with source `TEST` (and as observability score events in `mastra.mastra_score_events`), and show in Studio under the scorers.
+It runs three eval files, one at a time (each one re-ingests the corpus):
 
-One run makes about 40 model calls (10 Haiku answers, 30 Sonnet judgements) and takes under a minute.
+| File                     | What it checks                                                                                                                            | Fails when                                               |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| `docs-assistant.eval.ts` | The agent's answers, with the gates and judges above.                                                                                     | the verdict isn't `passed`                               |
+| `retrieval.eval.ts`      | Search alone, no agent: is each covered question's expected page in the top 5? Vector-only and reranked, side by side (hit rate and MRR). | reranked hit rate < `RETRIEVAL_HIT_RATE_THRESHOLD` (0.8) |
+| `docs-baseline.eval.ts`  | The no-RAG baseline (`docs-baseline` agent: same model, no search tool) on the same questions and judges, for comparison.                 | never (report only)                                      |
+
+The docs assistant eval asks each question, scores the answers and fails unless the verdict is `passed`. A judge below its threshold gives the verdict `scored`, which also fails. The full result, with each item's answer and scores, is written to `apps/mastra/eval-reports/docs-assistant-golden.v<version>.json` (git-ignored). Scores are also stored in `mastra.mastra_scorers` with source `TEST` (and as observability score events in `mastra.mastra_score_events`), and show in Studio under the scorers.
+
+The retrieval and baseline results go to `eval-reports/retrieval.v<version>.json` and `eval-reports/docs-baseline.v<version>.json`.
+
+Read the baseline report next to the docs assistant's. The relevancy judge only checks that an answer is on topic, so the baseline scores well there. The gap shows in coverage handling: without the docs, the model answers questions the docs don't cover, and it can't cite a source. Grounding and the gates are left out for the baseline, because it retrieves nothing.
+
+A full run makes about 150 model calls and takes a few minutes:
+
+- Docs assistant: 10 Haiku answers and 30 Sonnet judgements.
+- Baseline: 10 Haiku answers and 20 Sonnet judgements.
+- Retrieval: one Haiku reranker call per candidate, so 8 questions × 10 candidates.
 
 `pnpm eval` is separate from `pnpm test`: unit tests stay offline and deterministic, and mock the judge (`docs-assistant-scorers.spec.ts` passes a fake decision model). The repo has no CI workflow yet; a CI job would run `pnpm eval` with the key as a secret and Postgres as a service.
 

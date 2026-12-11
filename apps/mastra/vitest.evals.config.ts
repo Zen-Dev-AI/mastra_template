@@ -13,5 +13,7 @@ export default defineConfig({
     testTimeout: 15 * 60_000,
     hookTimeout: 5 * 60_000,
     retry: 0,
+    // One file at a time: each eval re-ingests the shared corpus.
+    fileParallelism: false,
   },
 });

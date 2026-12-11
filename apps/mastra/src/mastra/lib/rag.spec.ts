@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { chunkPage } from './rag';
+import { chunkPage, pageFacets } from './rag';
 
 const page = (text: string) => ({
   url: 'https://example.com/docs',
@@ -19,6 +19,9 @@ describe('chunkPage', () => {
           url: 'https://example.com/docs',
           title: 'Docs',
           chunkIndex: 0,
+          // From the URL path (/docs with no topic segment).
+          section: 'other',
+          topic: 'docs',
         },
       },
     ]);
@@ -40,5 +43,33 @@ describe('chunkPage', () => {
 
   it('returns no chunks for an empty page', async () => {
     expect(await chunkPage(page('   '))).toEqual([]);
+  });
+});
+
+describe('pageFacets', () => {
+  it('reads section and topic from docs and reference paths', () => {
+    expect(pageFacets('https://mastra.ai/docs/workflows/overview')).toEqual({
+      section: 'docs',
+      topic: 'workflows',
+    });
+    expect(pageFacets('https://mastra.ai/reference/rag/overview')).toEqual({
+      section: 'reference',
+      topic: 'rag',
+    });
+  });
+
+  it('falls back to "other" for other pages', () => {
+    expect(pageFacets('https://example.com/Blog/post')).toEqual({
+      section: 'other',
+      topic: 'blog',
+    });
+    expect(pageFacets('https://example.com/')).toEqual({
+      section: 'other',
+      topic: 'general',
+    });
+    expect(pageFacets('https://mastra.ai/docs')).toEqual({
+      section: 'other',
+      topic: 'docs',
+    });
   });
 });

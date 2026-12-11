@@ -8,6 +8,7 @@ import {
 import { PgVector, PostgresStoreVNext } from '@mastra/pg';
 import { agent } from './agents/agent';
 import { docsAssistantAgent } from './agents/docs-assistant-agent';
+import { docsBaselineAgent } from './agents/docs-baseline-agent';
 import { learningCoachAgent } from './agents/learning-coach-agent';
 import { summarizerAgent } from './agents/summarizer-agent';
 import { docsAssistantScorers } from './evals';
@@ -45,6 +46,7 @@ export const mastra = new Mastra({
     summarizer: summarizerAgent,
     learningCoach: learningCoachAgent,
     docsAssistant: docsAssistantAgent,
+    docsBaseline: docsBaselineAgent,
   },
   workflows: {
     pageSummaryWorkflow,

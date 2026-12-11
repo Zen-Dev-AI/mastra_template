@@ -10,6 +10,7 @@ import {
   DOCS_INDEX,
   EMBEDDING_DIMENSION,
   embedTexts,
+  FILTERABLE_FIELDS,
   VECTOR_STORE_NAME,
 } from '../lib/rag';
 import { fetchPage, pageSchema } from './page-summary-workflow';
@@ -34,13 +35,14 @@ export const indexPages = createStep({
 
     // Idempotent: creates the table and HNSW index on the first run only.
     // HNSW (unlike the default IVFFlat) keeps good recall on a small,
-    // growing table. The btree index on url speeds up the replace below.
+    // growing table. Btree indexes on the filterable fields speed up
+    // filtered searches and the replace below.
     await vectorStore.createIndex({
       indexName: DOCS_INDEX,
       dimension: EMBEDDING_DIMENSION,
       metric: 'cosine',
       indexConfig: { type: 'hnsw' },
-      metadataIndexes: ['url'],
+      metadataIndexes: [...FILTERABLE_FIELDS],
     });
 
     const pages = [];

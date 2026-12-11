@@ -1,7 +1,6 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { runEvals } from '@mastra/core/evals';
 import { getAssistantMessageFromRunOutput } from '@mastra/evals/scorers/utils';
-import { IngestPagesResultSchema } from '@repo/contracts/mastra';
 import { describe, expect, it } from 'vitest';
 import { mastra } from '../index';
 import { DOCS_EVAL_THRESHOLDS } from './docs-assistant-scorers';
@@ -17,6 +16,7 @@ import {
   docsCoverageHandling,
   searchedDocsGate,
 } from './index';
+import { ingestCorpus } from './ingest-corpus';
 import { type EvalItemResult, formatEvalReport } from './report';
 
 // The CI gate for the docs assistant (`pnpm eval`). Calls real models and
@@ -29,16 +29,7 @@ describe('docs-assistant golden set', () => {
   const dataset = loadGoldenDataset(DOCS_ASSISTANT_GOLDEN_V1);
 
   it('meets every gate and threshold', async () => {
-    // Ingest the corpus first, so the run doesn't depend on what happens to
-    // be in the local index. Re-ingesting replaces a page's old chunks.
-    const ingest = await mastra.getWorkflow('ingestPagesWorkflow').createRun();
-    const ingested = await ingest.start({
-      inputData: { urls: dataset.corpus },
-    });
-    if (ingested.status !== 'success') {
-      throw new Error(`Ingesting the corpus failed: ${ingested.status}`);
-    }
-    IngestPagesResultSchema.parse(ingested.result);
+    await ingestCorpus(mastra, dataset.corpus);
 
     const items: EvalItemResult[] = [];
     const result = await runEvals({
