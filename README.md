@@ -28,5 +28,6 @@ See the [`docs/`](./docs/README.md) directory for full guides:
 - [Guardrails](./docs/guardrails.md)
 - [RAG](./docs/rag.md)
 - [Governance](./docs/governance.md)
+- [Dynamic agents](./docs/dynamic-agents.md)
 - [Observability](./docs/observability.md)
 - [Testing](./docs/testing.md)

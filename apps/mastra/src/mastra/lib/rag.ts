@@ -19,6 +19,9 @@ export const DOCS_INDEX = 'docs_chunks';
  */
 export const SEARCH_DOCS_TOOL_KEY = 'searchDocsTool';
 
+/** Key of the docs assistant's page-listing tool (staff only). */
+export const LIST_DOCS_PAGES_TOOL_KEY = 'listDocsPagesTool';
+
 /**
  * Local embedding model (BAAI bge-small-en-v1.5 via ONNX). Runs on the CPU,
  * needs no API key, and downloads its weights (~130 MB) once to

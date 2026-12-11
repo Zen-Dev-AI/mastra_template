@@ -9,6 +9,11 @@ import { CapRunSpend } from './run-spend';
 import { StopRepeatedToolFailure } from './tool-failures';
 
 /** The docs assistant's model; the spend cap prices its steps with it. */
+/**
+ * Fallback pricing model for the spend cap, used only when a step doesn't
+ * report its own model. The agent's real model depends on the role
+ * (lib/docs-assistant-profile.ts).
+ */
 export const DOCS_ASSISTANT_MODEL = 'anthropic/claude-haiku-5-5';
 
 /** Small, fast model for the detector calls. */

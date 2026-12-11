@@ -11,5 +11,6 @@ Welcome to the documentation for **base_starter**, a production-ready TypeScript
 - [Guardrails](./guardrails.md) — The docs assistant's guards (prompt injection, PII, untrusted passages, spend cap, repeated tool failures) and how a block shows up.
 - [RAG](./rag.md) — How the docs assistant's search works: chunk metadata, hybrid (filtered) vector search, the reranker, and where the settings live.
 - [Governance](./governance.md): classification on ingest (public, internal, confidential) and role filters enforced in the vector query.
+- [Dynamic agents](./dynamic-agents.md): the docs assistant's model and tools follow the caller's role.
 - [Observability](./observability.md) — What Mastra traces on its own, the docs assistant's outcome tag, and the cost, latency and outcome report (`GET /metrics/docs-assistant`).
 - [Testing](./testing.md) — Vitest unit tests, docs-assistant evals (`pnpm eval`), Playwright E2E architecture, database fixtures, and local test execution.

@@ -37,6 +37,8 @@ The role comes from the request context key `role` (`ClassificationSchema` and `
 - **An unknown role is rejected.** The docs assistant declares `requestContextSchema`, so `generate`/`stream` fail with HTTP 400 before any model call. The `search-docs` tool validates it too.
 - **Chunks without a classification match no role.** Pages ingested before this feature stay hidden until they are re-ingested.
 
+The role also chooses the docs assistant's model and tools: see [Dynamic agents](./dynamic-agents.md).
+
 ## Where it's enforced
 
 `search-docs` reads the role from the request context and passes `accessFilterFor(role)` (`{ classification: { $in: [...] } }`) to `searchDocs`. `buildDocsFilter` then ANDs it with the topic or section the model asked for. The model's tool input has no filter field, so it can narrow a search but never widen it. The reranker only sees the candidates that passed the filter.
