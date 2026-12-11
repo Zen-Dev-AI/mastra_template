@@ -61,7 +61,7 @@ The file is versioned. When an item changes meaning, copy it to `.v2.json`, bump
 
 ### Running
 
-Needs Postgres (`docker compose up -d`, migrated) and `ANTHROPIC_API_KEY` in `apps/mastra/.env` (CI: in the environment).
+Needs Postgres (`docker compose up -d`, migrated) and `ANTHROPIC_API_KEY` in `apps/mastra/.env`.
 
 ```bash
 pnpm eval
@@ -89,7 +89,7 @@ A full run makes about 150 model calls and takes a few minutes:
 - Baseline: 10 Haiku answers and 20 Sonnet judgements.
 - Retrieval: one Haiku reranker call per candidate, so 8 questions × 10 candidates.
 
-`pnpm eval` is separate from `pnpm test`: unit tests stay offline and deterministic, and mock the judge (`docs-assistant-scorers.spec.ts` passes a fake decision model). The repo has no CI workflow yet; a CI job would run `pnpm eval` with the key as a secret and Postgres as a service.
+`pnpm eval` is separate from `pnpm test`: unit tests stay offline and deterministic, and mock the judge (`docs-assistant-scorers.spec.ts` passes a fake decision model).
 
 ### Live scoring
 

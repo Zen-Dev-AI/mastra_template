@@ -2,7 +2,7 @@
 
 Set `LOAD_TEST_MOCK_MODEL=true` and every agent, guard detector, reranker and classifier model in `apps/mastra` is replaced by a fake model (`apps/mastra/src/mastra/lib/load-test-model.ts`). Requests still go through the real HTTP server, agents, processors, memory, Postgres and tracing. Only the provider call is fake, so a load test measures your stack without spending tokens or hitting Anthropic's rate limits. Eval judges are not affected.
 
-There are no k6 (or other) scripts yet. This is the model side only.
+This is the model side only. To generate load, send requests from any HTTP client, as in [What a first run showed](#what-a-first-run-showed).
 
 ## Settings
 

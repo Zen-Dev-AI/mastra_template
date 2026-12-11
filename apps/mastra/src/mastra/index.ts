@@ -28,9 +28,9 @@ if (!connectionString) {
   throw new Error('DATABASE_URL is not set (see apps/mastra/.env.example).');
 }
 
-// Traces, logs and metrics (token usage, cost, latency). Point this at a
-// dedicated database in production; sharing DATABASE_URL is fine locally,
-// but Mastra logs a warning about it at startup.
+// Traces, logs and metrics (token usage, cost, latency). Shares
+// DATABASE_URL unless OBSERVABILITY_DATABASE_URL is set; Mastra logs a
+// warning about the sharing at startup, which is fine for local use.
 const observabilityConnectionString =
   process.env.OBSERVABILITY_DATABASE_URL ?? connectionString;
 

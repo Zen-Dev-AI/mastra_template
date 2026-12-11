@@ -4,7 +4,7 @@ How the Mastra app is put together: the main pieces, the code that matters, and 
 
 ## 1. What it is
 
-`zen_dev_mastra` is the monorepo starter plus a Mastra app at `apps/mastra`. It's a learning project built to production standards, working through Mastra's main features one tested example at a time. The centre of it is a **docs assistant**:
+`zen_dev_mastra` is the monorepo starter plus a Mastra app at `apps/mastra`. It's a learning project that runs locally only, built to production standards, working through Mastra's main features one tested example at a time. There are no plans to deploy it, so there is no CI or deployment setup. The centre of it is a **docs assistant**:
 
 - RAG over ingested pages.
 - Access by role.
@@ -335,7 +335,7 @@ export function accessFilterFor(role) {
 - **Unknown roles fail fast.** `requestContextSchema` is on both the agent and the tools, so an unknown role gets HTTP 400 before any tokens are spent.
 - **Old chunks stay hidden.** Chunks with no classification match no role.
 - **MCP callers are guests.** MCP calls carry no role, so they only see public pages.
-- **Gap:** the role is trusted from the client. In production it must come from auth.
+- **Local only:** there is no auth, so the role is trusted from the client. That's fine locally; with real users it would have to come from auth.
 
 [docs-assistant-profile.ts](../apps/mastra/src/mastra/lib/docs-assistant-profile.ts) sets the model per role (guest: Haiku; employee and admin: Sonnet). `canListPages` gives staff the page-listing tool. In Studio, `request-context-presets.json` adds a role picker.
 
@@ -617,10 +617,9 @@ The non-obvious problems found along the way, each with symptom, fix and cost, a
 | Custom spend cap instead of `TokenCostControl`                    | Stored metrics arrive too late to stop a short run                                    |
 | Unit tests never call models                                      | Fast, free and deterministic; live behaviour is checked with evals and the dev server |
 
-**Still open:**
+**Not planned:** deployment, CI, and load-test scripts (k6 or similar). The project runs locally only; checks are run by hand (§14).
 
-- Real auth for the role; it's trusted from the client today.
-- A CI workflow to run `pnpm eval`.
-- k6 load scripts on top of the mock model.
+**Possible next steps:**
+
 - Memory that depends on the role.
 - A metrics page in the web app.

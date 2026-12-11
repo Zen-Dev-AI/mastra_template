@@ -19,7 +19,7 @@ import {
 import { ingestCorpus } from './ingest-corpus';
 import { type EvalItemResult, formatEvalReport } from './report';
 
-// The CI gate for the docs assistant (`pnpm eval`). Calls real models and
+// The pass/fail gate for the docs assistant (`pnpm eval`). Calls real models and
 // needs Postgres with pgvector, ANTHROPIC_API_KEY and network access. Not
 // part of `pnpm test`, which stays offline.
 

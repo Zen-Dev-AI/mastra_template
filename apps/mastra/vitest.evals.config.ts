@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs';
 import { defineConfig } from 'vitest/config';
 
 // Live evals (`pnpm eval`): real models, so long timeouts and no retries.
-// Locally the keys come from .env; in CI from the environment, which wins.
+// Keys come from .env; variables already set in the shell win.
 if (existsSync('.env')) {
   process.loadEnvFile('.env');
 }

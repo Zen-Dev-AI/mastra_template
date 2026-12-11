@@ -32,7 +32,7 @@ const formatThreshold = (
         .filter(Boolean)
         .join(' and ');
 
-/** A plain-text summary for the CI log. */
+/** A plain-text summary for the terminal. */
 export function formatEvalReport(
   result: EvalRunSummary,
   items: EvalItemResult[],

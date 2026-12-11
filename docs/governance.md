@@ -49,7 +49,7 @@ The role also chooses the docs assistant's model and tools: see [Dynamic agents]
 - **API:** send `"requestContext": { "role": "employee" }` in the body of `POST /api/agents/docs-assistant/generate` (or `/stream`).
 - **Code:** `const requestContext = new RequestContext(); requestContext.set('role', 'employee');`, then pass `{ requestContext }` to `generate`.
 
-> **Production gap:** there is no authentication yet, so the Mastra API trusts whatever role the client sends. Before real confidential data goes in, the role must come from the authenticated user, not from the request body. Configure Mastra server auth, then set `role` in a server middleware from `getRequestUser(...)`, overwriting anything the client sent.
+> **Local only:** there is no authentication, so the Mastra API trusts whatever role the client sends. That's fine for this project, which only runs locally: the role filter shows how access is enforced inside the query, not who the caller is. With real users, the role would have to come from the authenticated user (Mastra server auth plus a middleware that sets `role` from `getRequestUser(...)`), never from the request body.
 
 ## Testing
 

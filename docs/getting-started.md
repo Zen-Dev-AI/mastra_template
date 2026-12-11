@@ -56,7 +56,7 @@ Copy-Item apps/mastra/.env.example apps/mastra/.env
 | `DOCS_ASSISTANT_MAX_RUN_COST_USD`         | `0.05`                                                 | Spend cap per docs-assistant answer, in USD (`apps/mastra/.env`; see [Guardrails](./guardrails.md))                                                      |
 | `MCP_FETCH_ALLOWED_HOSTS`                 | `mastra.ai`                                            | Comma-separated hosts (and their subdomains) the learning coach may fetch through the MCP fetch server (`apps/mastra/.env`; see [MCP](./mcp.md))         |
 | `LOAD_TEST_MOCK_MODEL` (+ `MOCK_MODEL_*`) | unset                                                  | `true` swaps every model for a fake one with configurable latency and errors, for load tests (`apps/mastra/.env`; see [Load testing](./load-testing.md)) |
-| `OBSERVABILITY_DATABASE_URL`              | `DATABASE_URL`                                         | Postgres for Mastra traces and metrics; set a dedicated database in production (`apps/mastra/.env`)                                                      |
+| `OBSERVABILITY_DATABASE_URL`              | `DATABASE_URL`                                         | Postgres for Mastra traces and metrics; sharing `DATABASE_URL` is fine locally (`apps/mastra/.env`)                                                      |
 
 ## 3. Start PostgreSQL & Run Migrations
 

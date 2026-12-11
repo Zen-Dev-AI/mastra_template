@@ -192,7 +192,7 @@ export const citesExpectedSourceGate = createScorer({
       : 0;
   });
 
-/** Minimum average score per judge for the CI gate to pass. */
+/** Minimum average score per judge for `pnpm eval` to pass. */
 export const DOCS_EVAL_THRESHOLDS = {
   relevancy: 0.8,
   grounding: 0.8,
