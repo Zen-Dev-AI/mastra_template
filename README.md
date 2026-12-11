@@ -29,5 +29,6 @@ See the [`docs/`](./docs/README.md) directory for full guides:
 - [RAG](./docs/rag.md)
 - [Governance](./docs/governance.md)
 - [Dynamic agents](./docs/dynamic-agents.md)
+- [Memory processors](./docs/memory-processors.md)
 - [Observability](./docs/observability.md)
 - [Testing](./docs/testing.md)
