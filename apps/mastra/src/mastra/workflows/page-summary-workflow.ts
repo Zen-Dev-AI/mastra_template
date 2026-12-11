@@ -9,7 +9,7 @@ export const urlInputSchema = z.object({
   url: z.url({ protocol: /^https?$/ }),
 });
 
-const pageSchema = z.object({
+export const pageSchema = z.object({
   url: z.string(),
   title: z.string().nullable(),
   text: z.string(),

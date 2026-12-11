@@ -4,11 +4,14 @@ import {
   Observability,
   SensitiveDataFilter,
 } from '@mastra/observability';
-import { PostgresStore } from '@mastra/pg';
+import { PgVector, PostgresStore } from '@mastra/pg';
 import { agent } from './agents/agent';
+import { docsAssistantAgent } from './agents/docs-assistant-agent';
 import { learningCoachAgent } from './agents/learning-coach-agent';
 import { summarizerAgent } from './agents/summarizer-agent';
+import { VECTOR_STORE_NAME } from './lib/rag';
 import { startScheduleTool, stopScheduleTool } from './tools/schedule-tools';
+import { ingestPagesWorkflow } from './workflows/ingest-pages-workflow';
 import { pageSummaryWorkflow } from './workflows/page-summary-workflow';
 import { reviewedPageSummaryWorkflow } from './workflows/reviewed-page-summary-workflow';
 
@@ -22,8 +25,13 @@ export const mastra = new Mastra({
     agent,
     summarizer: summarizerAgent,
     learningCoach: learningCoachAgent,
+    docsAssistant: docsAssistantAgent,
   },
-  workflows: { pageSummaryWorkflow, reviewedPageSummaryWorkflow },
+  workflows: {
+    pageSummaryWorkflow,
+    reviewedPageSummaryWorkflow,
+    ingestPagesWorkflow,
+  },
   tools: { startScheduleTool, stopScheduleTool },
   // Shares the docker-compose Postgres, in its own schema so Mastra's tables
   // never mix with the Drizzle-managed ones in `public`.
@@ -32,6 +40,14 @@ export const mastra = new Mastra({
     connectionString,
     schemaName: 'mastra',
   }),
+  // pgvector in the same database and schema, for the RAG example.
+  vectors: {
+    [VECTOR_STORE_NAME]: new PgVector({
+      id: 'pg-vector',
+      connectionString,
+      schemaName: 'mastra',
+    }),
+  },
   observability: new Observability({
     configs: {
       default: {
