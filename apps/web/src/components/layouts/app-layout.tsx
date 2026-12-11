@@ -25,6 +25,9 @@ export function AppLayout({ children }: { children: ReactNode }) {
           <Link to="/docs" {...navLinkProps}>
             Docs
           </Link>
+          <Link to="/triage" {...navLinkProps}>
+            Triage
+          </Link>
         </nav>
       </header>
       <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-10">

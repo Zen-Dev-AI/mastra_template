@@ -17,6 +17,7 @@
     "clean": "node -e \"require('node:fs').rmSync('.mastra', { recursive: true, force: true })\""
   },
   "dependencies": {
+    "@ai-sdk/anthropic": "^4.0.119",
     "@mastra/ai-sdk": "^1.12.3",
     "@mastra/core": "^1.89.0",
     "@mastra/fastembed": "^1.4.0",

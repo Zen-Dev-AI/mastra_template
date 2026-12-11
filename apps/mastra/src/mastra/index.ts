@@ -15,6 +15,9 @@ import { startScheduleTool, stopScheduleTool } from './tools/schedule-tools';
 import { ingestPagesWorkflow } from './workflows/ingest-pages-workflow';
 import { pageSummaryWorkflow } from './workflows/page-summary-workflow';
 import { reviewedPageSummaryWorkflow } from './workflows/reviewed-page-summary-workflow';
+import { reviewedTriageWorkflow } from './workflows/reviewed-triage-workflow';
+import { triageClassifier } from './workflows/triage-branches';
+import { triageRequestWorkflow } from './workflows/triage-request-workflow';
 
 const connectionString = process.env.DATABASE_URL;
 if (!connectionString) {
@@ -39,7 +42,10 @@ export const mastra = new Mastra({
     pageSummaryWorkflow,
     reviewedPageSummaryWorkflow,
     ingestPagesWorkflow,
+    triageRequestWorkflow,
+    reviewedTriageWorkflow,
   },
+  classifiers: { triage: triageClassifier },
   tools: { startScheduleTool, stopScheduleTool },
   // Shares the docker-compose Postgres, in its own schema so Mastra's tables
   // never mix with the Drizzle-managed ones in `public`.

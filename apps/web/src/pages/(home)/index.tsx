@@ -25,6 +25,9 @@ function HomePage() {
         <Button asChild variant="outline">
           <Link to="/docs">Ask the docs</Link>
         </Button>
+        <Button asChild variant="outline">
+          <Link to="/triage">Triage a message</Link>
+        </Button>
       </div>
     </section>
   );

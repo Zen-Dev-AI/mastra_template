@@ -11,6 +11,8 @@ export const MastraWorkflowId = {
   pageSummary: 'pageSummaryWorkflow',
   reviewedPageSummary: 'reviewedPageSummaryWorkflow',
   ingestPages: 'ingestPagesWorkflow',
+  triageRequest: 'triageRequestWorkflow',
+  reviewedTriage: 'reviewedTriageWorkflow',
 } as const;
 
 /** Agent ids served by the `/chat/:agentId` route. */
@@ -92,3 +94,74 @@ export const IngestPagesResultSchema = z.object({
   ),
 });
 export type IngestPagesResult = z.infer<typeof IngestPagesResultSchema>;
+
+// triage-request
+
+export const TriageInputSchema = z.object({
+  message: z.string().trim().min(1).max(2000),
+});
+export type TriageInput = z.infer<typeof TriageInputSchema>;
+
+/** The branches a request can be routed to. */
+export const TriageRouteSchema = z.enum([
+  'docs-question',
+  'summarize-page',
+  'general',
+]);
+export type TriageRoute = z.infer<typeof TriageRouteSchema>;
+
+/** How experienced the asker seems, used to pitch general answers. */
+export const TriageLevelSchema = z.enum([
+  'beginner',
+  'intermediate',
+  'advanced',
+]);
+export type TriageLevel = z.infer<typeof TriageLevelSchema>;
+
+/** What the classifier decided, before any human review. */
+export const TriageClassificationSchema = z.object({
+  /** The chosen route, or null when the model declined to answer. */
+  route: TriageRouteSchema.nullable(),
+  /** Probability per route, when the decision model reports them. */
+  routeProbabilities: z.record(z.string(), z.number()).nullable(),
+  level: TriageLevelSchema.nullable(),
+  /** P(the message fits more than one route), or null if refused. */
+  ambiguity: z.number().min(0).max(1).nullable(),
+});
+export type TriageClassification = z.infer<typeof TriageClassificationSchema>;
+
+/** reviewed-triage's step that suspends until a person confirms the route. */
+export const TRIAGE_REVIEW_STEP_ID = 'confirm-route';
+
+/** What the reviewer sees while the run waits. */
+export const TriageReviewRequestSchema = z.object({
+  message: z.string(),
+  suggestedRoute: TriageRouteSchema.nullable(),
+  reason: z.string(),
+  classification: TriageClassificationSchema,
+  /** The URL found in the message, if any. */
+  url: z.string().nullable(),
+});
+export type TriageReviewRequest = z.infer<typeof TriageReviewRequestSchema>;
+
+/** What the reviewer sends back to resume the run. */
+export const TriageReviewDecisionSchema = z.object({
+  route: TriageRouteSchema,
+  /** Required for summarize-page when the message has no URL. */
+  url: HttpUrlSchema.optional(),
+});
+export type TriageReviewDecision = z.infer<typeof TriageReviewDecisionSchema>;
+
+/** Output of both triage-request and reviewed-triage. */
+export const TriageResultSchema = z.object({
+  /** The branch that actually ran. */
+  route: TriageRouteSchema,
+  /** Whether the classifier's route was used or a person chose it. */
+  decidedBy: z.enum(['classifier', 'human']),
+  /** Why the route differs from the classifier's pick, or why it was reviewed. */
+  note: z.string().nullable(),
+  classification: TriageClassificationSchema,
+  /** The branch's answer, as Markdown. */
+  answer: z.string(),
+});
+export type TriageResult = z.infer<typeof TriageResultSchema>;

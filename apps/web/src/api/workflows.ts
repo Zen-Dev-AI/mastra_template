@@ -10,6 +10,12 @@ import {
   ReviewOutcomeSchema,
   type ReviewRequest,
   ReviewRequestSchema,
+  TRIAGE_REVIEW_STEP_ID,
+  type TriageResult,
+  TriageResultSchema,
+  type TriageReviewDecision,
+  type TriageReviewRequest,
+  TriageReviewRequestSchema,
 } from '@repo/contracts/mastra';
 import { queryOptions } from '@tanstack/react-query';
 import { z } from 'zod';
@@ -43,6 +49,8 @@ function expectOutput<T>(raw: unknown, schema: z.ZodType<T>): T {
 export const workflowKeys = {
   all: ['workflows'] as const,
   pendingReviews: () => [...workflowKeys.all, 'pending-reviews'] as const,
+  pendingTriageReviews: () =>
+    [...workflowKeys.all, 'pending-triage-reviews'] as const,
 };
 
 // page-summary
@@ -154,3 +162,101 @@ export async function ingestPages(urls: string[]): Promise<IngestPagesResult> {
     IngestPagesResultSchema,
   );
 }
+
+// triage-request and reviewed-triage
+
+/** Runs triage-request: classify, then branch, with no human step. */
+export async function runTriage(message: string): Promise<TriageResult> {
+  const run = await mastraClient
+    .getWorkflow(MastraWorkflowId.triageRequest)
+    .createRun({ resourceId: getBrowserUserId() });
+  return expectOutput(
+    await run.startAsync({ inputData: { message } }),
+    TriageResultSchema,
+  );
+}
+
+export type ReviewedTriageStart =
+  | { status: 'done'; result: TriageResult }
+  | { status: 'waiting'; runId: string };
+
+/**
+ * Runs reviewed-triage. Clear messages finish straight away; uncertain ones
+ * suspend at the review step and show up in the pending list.
+ */
+export async function startReviewedTriage(
+  message: string,
+): Promise<ReviewedTriageStart> {
+  const run = await mastraClient
+    .getWorkflow(MastraWorkflowId.reviewedTriage)
+    .createRun({ resourceId: getBrowserUserId() });
+  const raw = await run.startAsync({ inputData: { message } });
+  if (RunResultSchema.parse(raw).status === 'suspended') {
+    return { status: 'waiting', runId: run.runId };
+  }
+  return { status: 'done', result: expectOutput(raw, TriageResultSchema) };
+}
+
+/** Resumes a suspended reviewed-triage run with the reviewer's route. */
+export async function resumeTriage(
+  runId: string,
+  decision: TriageReviewDecision,
+): Promise<TriageResult> {
+  const run = await mastraClient
+    .getWorkflow(MastraWorkflowId.reviewedTriage)
+    .createRun({ runId });
+  return expectOutput(
+    await run.resumeAsync({
+      step: TRIAGE_REVIEW_STEP_ID,
+      resumeData: decision,
+    }),
+    TriageResultSchema,
+  );
+}
+
+export interface PendingTriageReview {
+  runId: string;
+  createdAt: string;
+  request: TriageReviewRequest;
+}
+
+const SuspendedTriageSnapshotSchema = z.object({
+  context: z.object({
+    [TRIAGE_REVIEW_STEP_ID]: z.object({
+      suspendPayload: TriageReviewRequestSchema,
+    }),
+  }),
+});
+
+/** This browser's reviewed-triage runs waiting for a route, newest first. */
+export async function listPendingTriageReviews(): Promise<
+  PendingTriageReview[]
+> {
+  const { runs } = await mastraClient
+    .getWorkflow(MastraWorkflowId.reviewedTriage)
+    .runs({ status: 'suspended', resourceId: getBrowserUserId(), perPage: 20 });
+
+  return runs.flatMap((run) => {
+    const raw =
+      typeof run.snapshot === 'string'
+        ? (JSON.parse(run.snapshot) as unknown)
+        : run.snapshot;
+    const snapshot = SuspendedTriageSnapshotSchema.safeParse(raw);
+    if (!snapshot.success) {
+      return [];
+    }
+    return [
+      {
+        runId: run.runId,
+        createdAt: new Date(run.createdAt).toISOString(),
+        request: snapshot.data.context[TRIAGE_REVIEW_STEP_ID].suspendPayload,
+      },
+    ];
+  });
+}
+
+export const pendingTriageReviewsQueryOptions = () =>
+  queryOptions({
+    queryKey: workflowKeys.pendingTriageReviews(),
+    queryFn: listPendingTriageReviews,
+  });

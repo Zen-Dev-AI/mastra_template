@@ -13,6 +13,7 @@ import { Route as homeIndexRouteImport } from './../pages/(home)/index'
 import { Route as ChatIndexRouteImport } from './../pages/chat/index'
 import { Route as DocsIndexRouteImport } from './../pages/docs/index'
 import { Route as SummariesIndexRouteImport } from './../pages/summaries/index'
+import { Route as TriageIndexRouteImport } from './../pages/triage/index'
 
 const homeIndexRoute = homeIndexRouteImport.update({
   id: '/(home)/',
@@ -34,18 +35,25 @@ const SummariesIndexRoute = SummariesIndexRouteImport.update({
   path: '/summaries/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const TriageIndexRoute = TriageIndexRouteImport.update({
+  id: '/triage/',
+  path: '/triage/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof homeIndexRoute
   '/chat/': typeof ChatIndexRoute
   '/docs/': typeof DocsIndexRoute
   '/summaries/': typeof SummariesIndexRoute
+  '/triage/': typeof TriageIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof homeIndexRoute
   '/chat': typeof ChatIndexRoute
   '/docs': typeof DocsIndexRoute
   '/summaries': typeof SummariesIndexRoute
+  '/triage': typeof TriageIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -53,13 +61,14 @@ export interface FileRoutesById {
   '/chat/': typeof ChatIndexRoute
   '/docs/': typeof DocsIndexRoute
   '/summaries/': typeof SummariesIndexRoute
+  '/triage/': typeof TriageIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/chat/' | '/docs/' | '/summaries/'
+  fullPaths: '/' | '/chat/' | '/docs/' | '/summaries/' | '/triage/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/chat' | '/docs' | '/summaries'
-  id: '__root__' | '/(home)/' | '/chat/' | '/docs/' | '/summaries/'
+  to: '/' | '/chat' | '/docs' | '/summaries' | '/triage'
+  id: '__root__' | '/(home)/' | '/chat/' | '/docs/' | '/summaries/' | '/triage/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -67,6 +76,7 @@ export interface RootRouteChildren {
   ChatIndexRoute: typeof ChatIndexRoute
   DocsIndexRoute: typeof DocsIndexRoute
   SummariesIndexRoute: typeof SummariesIndexRoute
+  TriageIndexRoute: typeof TriageIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -99,6 +109,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SummariesIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/triage/': {
+      id: '/triage/'
+      path: '/triage'
+      fullPath: '/triage/'
+      preLoaderRoute: typeof TriageIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -107,6 +124,7 @@ const rootRouteChildren: RootRouteChildren = {
   ChatIndexRoute: ChatIndexRoute,
   DocsIndexRoute: DocsIndexRoute,
   SummariesIndexRoute: SummariesIndexRoute,
+  TriageIndexRoute: TriageIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
