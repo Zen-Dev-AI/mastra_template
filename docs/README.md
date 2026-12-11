@@ -14,6 +14,7 @@ Welcome to the documentation for **base_starter**, a production-ready TypeScript
 - [Dynamic agents](./dynamic-agents.md): the docs assistant's model and tools follow the caller's role.
 - [Memory processors](./memory-processors.md): how the chat agent drops old web results and caps its prompt, and what that does to prompt caching.
 - [MCP](./mcp.md): docs search served as an MCP server, and the vetted wrapper around the third-party fetch server.
+- [Technical overview](./technical-overview.md): how `apps/mastra` is put together, with the key code for each feature. Start here.
 - [Thinking blocks and memory](./thinking-blocks-and-memory.md): why every Claude agent sets `drop_block`, what it costs, and when it's needed.
 - [Lessons learned](./lessons-learned.md): the non-obvious problems found while building `apps/mastra`, with symptom, fix and cost for each.
 - [Load testing](./load-testing.md): the mock model (`LOAD_TEST_MOCK_MODEL`) with configurable TTFT, length, and 429/500 injection.

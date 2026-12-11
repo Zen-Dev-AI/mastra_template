@@ -31,6 +31,7 @@ See the [`docs/`](./docs/README.md) directory for full guides:
 - [Dynamic agents](./docs/dynamic-agents.md)
 - [Memory processors](./docs/memory-processors.md)
 - [MCP](./docs/mcp.md)
+- [Technical overview](./docs/technical-overview.md)
 - [Lessons learned](./docs/lessons-learned.md)
 - [Load testing](./docs/load-testing.md)
 - [Observability](./docs/observability.md)
