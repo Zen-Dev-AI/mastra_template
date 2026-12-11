@@ -13,5 +13,6 @@ Welcome to the documentation for **base_starter**, a production-ready TypeScript
 - [Governance](./governance.md): classification on ingest (public, internal, confidential) and role filters enforced in the vector query.
 - [Dynamic agents](./dynamic-agents.md): the docs assistant's model and tools follow the caller's role.
 - [Memory processors](./memory-processors.md): how the chat agent drops old web results and caps its prompt, and what that does to prompt caching.
+- [MCP](./mcp.md): docs search served as an MCP server, and the vetted wrapper around the third-party fetch server.
 - [Observability](./observability.md) — What Mastra traces on its own, the docs assistant's outcome tag, and the cost, latency and outcome report (`GET /metrics/docs-assistant`).
 - [Testing](./testing.md) — Vitest unit tests, docs-assistant evals (`pnpm eval`), Playwright E2E architecture, database fixtures, and local test execution.

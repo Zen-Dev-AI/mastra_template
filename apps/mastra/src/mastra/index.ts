@@ -9,6 +9,7 @@ import { PgVector, PostgresStoreVNext } from '@mastra/pg';
 import { agent } from './agents/agent';
 import { docsAssistantAgent } from './agents/docs-assistant-agent';
 import { docsBaselineAgent } from './agents/docs-baseline-agent';
+import { docsMcpServer } from './mcp/docs-server';
 import { learningCoachAgent } from './agents/learning-coach-agent';
 import { summarizerAgent } from './agents/summarizer-agent';
 import { docsAssistantScorers } from './evals';
@@ -73,8 +74,14 @@ export const mastra = new Mastra({
       schemaName: 'mastra',
     },
   }),
+  // Docs search over MCP, at /api/mcp/docs/mcp (mcp/docs-server.ts).
+  mcpServers: { docs: docsMcpServer },
   server: {
     cors: { origin: corsOrigins },
+    // Installing @mastra/mcp also enables a built-in /api/mcp endpoint that
+    // exposes every agent, workflow and tool (with no auth in dev). Only the
+    // docs server above is meant to be public, so it stays off.
+    mcp: { enabled: false },
     apiRoutes: [
       // POST /chat/:agentId streams an agent reply in the AI SDK v7 UI
       // message format, which the web app's useChat() consumes.

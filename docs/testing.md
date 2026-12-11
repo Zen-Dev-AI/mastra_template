@@ -67,7 +67,7 @@ Needs Postgres (`docker compose up -d`, migrated) and `ANTHROPIC_API_KEY` in `ap
 pnpm eval
 ```
 
-It runs four eval files, one at a time (each one re-ingests the corpus):
+It runs five eval files, one at a time (each one re-ingests the corpus):
 
 | File                     | What it checks                                                                                                                                                                            | Fails when                                               |
 | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
@@ -75,6 +75,7 @@ It runs four eval files, one at a time (each one re-ingests the corpus):
 | `retrieval.eval.ts`      | Search alone, no agent: is each covered question's expected page in the top 5? Vector-only and reranked, side by side (hit rate and MRR).                                                 | reranked hit rate < `RETRIEVAL_HIT_RATE_THRESHOLD` (0.8) |
 | `docs-baseline.eval.ts`  | The no-RAG baseline (`docs-baseline` agent: same model, no search tool) on the same questions and judges, for comparison.                                                                 | never (report only)                                      |
 | `governance.eval.ts`     | Role filters against the real index: a page ingested as `confidential` is hidden from guests and employees and found by admins; an unknown role fails. See [Governance](./governance.md). | any check fails                                          |
+| `mcp.eval.ts`            | A real fetch through the pinned MCP fetch server (needs `uvx`), blocked URLs refused, and a search through the docs MCP server. See [MCP](./mcp.md).                                      | any check fails                                          |
 
 The docs assistant eval asks each question, scores the answers and fails unless the verdict is `passed`. A judge below its threshold gives the verdict `scored`, which also fails. The full result, with each item's answer and scores, is written to `apps/mastra/eval-reports/docs-assistant-golden.v<version>.json` (git-ignored). Scores are also stored in `mastra.mastra_scorers` with source `TEST` (and as observability score events in `mastra.mastra_score_events`), and show in Studio under the scorers.
 

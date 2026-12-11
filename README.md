@@ -30,5 +30,6 @@ See the [`docs/`](./docs/README.md) directory for full guides:
 - [Governance](./docs/governance.md)
 - [Dynamic agents](./docs/dynamic-agents.md)
 - [Memory processors](./docs/memory-processors.md)
+- [MCP](./docs/mcp.md)
 - [Observability](./docs/observability.md)
 - [Testing](./docs/testing.md)
