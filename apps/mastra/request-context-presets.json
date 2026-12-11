@@ -1,0 +1,5 @@
+{
+  "guest (public docs only)": { "role": "guest" },
+  "employee (public + internal)": { "role": "employee" },
+  "admin (everything)": { "role": "admin" }
+}

@@ -27,5 +27,6 @@ See the [`docs/`](./docs/README.md) directory for full guides:
 - [Adding a Feature](./docs/adding-a-feature.md)
 - [Guardrails](./docs/guardrails.md)
 - [RAG](./docs/rag.md)
+- [Governance](./docs/governance.md)
 - [Observability](./docs/observability.md)
 - [Testing](./docs/testing.md)

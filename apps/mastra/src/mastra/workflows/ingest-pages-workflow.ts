@@ -25,7 +25,13 @@ export const indexPages = createStep({
   description: 'Chunks, embeds and stores the fetched pages.',
   inputSchema: z.array(pageSchema),
   outputSchema: IngestPagesResultSchema,
-  execute: async ({ inputData, mastra }) => {
+  execute: async (params) => {
+    const { inputData, mastra } = params;
+    // The classification applies to the whole request; the pages arrive
+    // here from the foreach, so it is read from the workflow input.
+    const { classification } = IngestPagesInputSchema.parse(
+      params.getInitData(),
+    );
     const vectorStore = mastra.getVector(VECTOR_STORE_NAME);
     if (!(vectorStore instanceof PgVector)) {
       throw new Error(
@@ -47,7 +53,7 @@ export const indexPages = createStep({
 
     const pages = [];
     for (const page of inputData) {
-      const chunks = await chunkPage(page);
+      const chunks = await chunkPage({ ...page, classification });
       const embeddings = await embedTexts(chunks.map((chunk) => chunk.text));
 
       await vectorStore.upsert({
@@ -58,7 +64,12 @@ export const indexPages = createStep({
         deleteFilter: { url: page.url },
       });
 
-      pages.push({ url: page.url, title: page.title, chunks: chunks.length });
+      pages.push({
+        url: page.url,
+        title: page.title,
+        chunks: chunks.length,
+        classification,
+      });
     }
 
     return {

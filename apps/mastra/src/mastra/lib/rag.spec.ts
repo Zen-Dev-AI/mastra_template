@@ -5,6 +5,7 @@ const page = (text: string) => ({
   url: 'https://example.com/docs',
   title: 'Docs',
   text,
+  classification: 'internal' as const,
 });
 
 describe('chunkPage', () => {
@@ -22,6 +23,7 @@ describe('chunkPage', () => {
           // From the URL path (/docs with no topic segment).
           section: 'other',
           topic: 'docs',
+          classification: 'internal',
         },
       },
     ]);

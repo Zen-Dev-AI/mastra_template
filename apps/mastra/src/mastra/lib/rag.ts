@@ -1,3 +1,4 @@
+import type { Classification } from '@repo/contracts/mastra';
 import { fastembed } from '@mastra/fastembed';
 import { MDocument } from '@mastra/rag';
 
@@ -54,7 +55,12 @@ export const RERANK = {
  * Metadata fields stored on every chunk, usable as filters together with
  * the vector search (hybrid queries).
  */
-export const FILTERABLE_FIELDS = ['url', 'topic', 'section'] as const;
+export const FILTERABLE_FIELDS = [
+  'url',
+  'topic',
+  'section',
+  'classification',
+] as const;
 
 /** Where a page sits on its site: "docs", "reference" or "other". */
 export type PageSection = 'docs' | 'reference' | 'other';
@@ -89,6 +95,7 @@ export interface PageToChunk {
   url: string;
   title: string | null;
   text: string;
+  classification: Classification;
 }
 
 export interface PageChunk {
@@ -100,6 +107,7 @@ export interface PageChunk {
     chunkIndex: number;
     section: PageSection;
     topic: string;
+    classification: Classification;
   };
 }
 
@@ -126,6 +134,7 @@ export async function chunkPage(page: PageToChunk): Promise<PageChunk[]> {
         title: page.title,
         chunkIndex,
         ...facets,
+        classification: page.classification,
       },
     }));
 }

@@ -7,7 +7,7 @@
     "node": ">=22.13.0"
   },
   "scripts": {
-    "dev": "mastra dev",
+    "dev": "mastra dev --request-context-presets ./request-context-presets.json",
     "build": "mastra build",
     "start": "mastra start",
     "lint": "oxlint --config ../../.oxlintrc.json --type-aware src",
