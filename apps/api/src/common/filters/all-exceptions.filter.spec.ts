@@ -4,9 +4,9 @@ import {
   HttpStatus,
 } from '@nestjs/common';
 import { ApiErrorResponseSchema } from '@repo/contracts/errors';
-import { ZodValidationException } from 'nestjs-zod';
 import { vi } from 'vitest';
 import { z } from 'zod';
+import { RequestValidationException } from '../validation/request-validation.exception.js';
 import { AllExceptionsFilter } from './all-exceptions.filter.js';
 
 function createMockHost(requestId?: string) {
@@ -19,7 +19,7 @@ function createMockHost(requestId?: string) {
       getRequest: () => ({
         id: requestId,
         method: 'POST',
-        url: '/todos',
+        url: '/example',
       }),
       getResponse: () => ({
         status,
@@ -46,20 +46,36 @@ describe('AllExceptionsFilter', () => {
     expect(payload.requestId).toBe('req-123');
   });
 
-  it('formats ZodValidationException issues cleanly', () => {
+  it('formats RequestValidationException issues as path: message', async () => {
     const { host, status, json } = createMockHost('req-zod');
-    const parsed = z.object({ title: z.string().min(1) }).safeParse({
-      title: '',
+    const schema = z.object({
+      title: z.string().min(1),
+      tags: z.array(z.string()),
     });
-    if (parsed.success) {
-      throw new Error('Expected schema parse to fail');
+    const result = await schema['~standard'].validate({
+      title: '',
+      tags: [1],
+    });
+    if (!result.issues) {
+      throw new Error('Expected schema validation to fail');
     }
 
-    filter.catch(new ZodValidationException(parsed.error), host);
+    filter.catch(new RequestValidationException(result.issues), host);
 
     expect(status).toHaveBeenCalledWith(HttpStatus.BAD_REQUEST);
     const payload = ApiErrorResponseSchema.parse(json.mock.calls[0]?.[0]);
-    expect(payload.message).toContain('title:');
+    expect(payload.statusCode).toBe(400);
+    expect(payload.message).toBe(
+      result.issues
+        .map((issue) => {
+          const path = (issue.path ?? []).map((segment) =>
+            String(typeof segment === 'object' ? segment.key : segment),
+          );
+          return `${path.join('.')}: ${issue.message}`;
+        })
+        .join('; '),
+    );
+    expect(payload.message).toMatch(/^title: .+; tags\.0: .+$/);
     expect(payload.requestId).toBe('req-zod');
   });
 

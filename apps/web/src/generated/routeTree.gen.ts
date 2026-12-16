@@ -10,43 +10,73 @@
 
 import { Route as rootRouteImport } from './../pages/__root'
 import { Route as homeIndexRouteImport } from './../pages/(home)/index'
-import { Route as TodosIndexRouteImport } from './../pages/todos/index'
+import { Route as ChatIndexRouteImport } from './../pages/chat/index'
+import { Route as DocsIndexRouteImport } from './../pages/docs/index'
+import { Route as SummariesIndexRouteImport } from './../pages/summaries/index'
+import { Route as TriageIndexRouteImport } from './../pages/triage/index'
 
 const homeIndexRoute = homeIndexRouteImport.update({
   id: '/(home)/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const TodosIndexRoute = TodosIndexRouteImport.update({
-  id: '/todos/',
-  path: '/todos/',
+const ChatIndexRoute = ChatIndexRouteImport.update({
+  id: '/chat/',
+  path: '/chat/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DocsIndexRoute = DocsIndexRouteImport.update({
+  id: '/docs/',
+  path: '/docs/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SummariesIndexRoute = SummariesIndexRouteImport.update({
+  id: '/summaries/',
+  path: '/summaries/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TriageIndexRoute = TriageIndexRouteImport.update({
+  id: '/triage/',
+  path: '/triage/',
   getParentRoute: () => rootRouteImport,
 } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof homeIndexRoute
-  '/todos/': typeof TodosIndexRoute
+  '/chat/': typeof ChatIndexRoute
+  '/docs/': typeof DocsIndexRoute
+  '/summaries/': typeof SummariesIndexRoute
+  '/triage/': typeof TriageIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof homeIndexRoute
-  '/todos': typeof TodosIndexRoute
+  '/chat': typeof ChatIndexRoute
+  '/docs': typeof DocsIndexRoute
+  '/summaries': typeof SummariesIndexRoute
+  '/triage': typeof TriageIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/(home)/': typeof homeIndexRoute
-  '/todos/': typeof TodosIndexRoute
+  '/chat/': typeof ChatIndexRoute
+  '/docs/': typeof DocsIndexRoute
+  '/summaries/': typeof SummariesIndexRoute
+  '/triage/': typeof TriageIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/todos/'
+  fullPaths: '/' | '/chat/' | '/docs/' | '/summaries/' | '/triage/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/todos'
-  id: '__root__' | '/(home)/' | '/todos/'
+  to: '/' | '/chat' | '/docs' | '/summaries' | '/triage'
+  id: '__root__' | '/(home)/' | '/chat/' | '/docs/' | '/summaries/' | '/triage/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   homeIndexRoute: typeof homeIndexRoute
-  TodosIndexRoute: typeof TodosIndexRoute
+  ChatIndexRoute: typeof ChatIndexRoute
+  DocsIndexRoute: typeof DocsIndexRoute
+  SummariesIndexRoute: typeof SummariesIndexRoute
+  TriageIndexRoute: typeof TriageIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -58,11 +88,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof homeIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/todos/': {
-      id: '/todos/'
-      path: '/todos'
-      fullPath: '/todos/'
-      preLoaderRoute: typeof TodosIndexRouteImport
+    '/chat/': {
+      id: '/chat/'
+      path: '/chat'
+      fullPath: '/chat/'
+      preLoaderRoute: typeof ChatIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/docs/': {
+      id: '/docs/'
+      path: '/docs'
+      fullPath: '/docs/'
+      preLoaderRoute: typeof DocsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/summaries/': {
+      id: '/summaries/'
+      path: '/summaries'
+      fullPath: '/summaries/'
+      preLoaderRoute: typeof SummariesIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/triage/': {
+      id: '/triage/'
+      path: '/triage'
+      fullPath: '/triage/'
+      preLoaderRoute: typeof TriageIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
@@ -70,7 +121,10 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   homeIndexRoute: homeIndexRoute,
-  TodosIndexRoute: TodosIndexRoute,
+  ChatIndexRoute: ChatIndexRoute,
+  DocsIndexRoute: DocsIndexRoute,
+  SummariesIndexRoute: SummariesIndexRoute,
+  TriageIndexRoute: TriageIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

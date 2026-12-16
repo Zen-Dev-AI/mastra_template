@@ -1,14 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
-import { APP_FILTER, APP_INTERCEPTOR, APP_PIPE } from '@nestjs/core';
 import { LoggerModule } from 'nestjs-pino';
-import { ZodSerializerInterceptor, ZodValidationPipe } from 'nestjs-zod';
-import { AllExceptionsFilter } from './common/filters/all-exceptions.filter.js';
+import { GLOBAL_PROVIDERS } from './common/global-providers.js';
 import { type EnvConfig, validateEnv } from './config/env.schema.js';
 import { DatabaseModule } from './db/database.module.js';
 import { HealthModule } from './health/health.module.js';
-import { TodosModule } from './todos/todos.module.js';
 
 @Module({
   imports: [
@@ -58,21 +55,7 @@ import { TodosModule } from './todos/todos.module.js';
     }),
     DatabaseModule,
     HealthModule,
-    TodosModule,
   ],
-  providers: [
-    {
-      provide: APP_FILTER,
-      useClass: AllExceptionsFilter,
-    },
-    {
-      provide: APP_PIPE,
-      useClass: ZodValidationPipe,
-    },
-    {
-      provide: APP_INTERCEPTOR,
-      useClass: ZodSerializerInterceptor,
-    },
-  ],
+  providers: GLOBAL_PROVIDERS,
 })
 export class AppModule {}

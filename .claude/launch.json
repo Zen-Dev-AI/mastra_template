@@ -1,0 +1,24 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "dev",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["dev"],
+      "port": 3000
+    },
+    {
+      "name": "mastra-mock",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["--filter", "@repo/mastra", "dev"],
+      "port": 4111,
+      "env": {
+        "LOAD_TEST_MOCK_MODEL": "true",
+        "MOCK_MODEL_TTFT_MS": "250",
+        "MOCK_MODEL_OUTPUT_TOKENS": "40",
+        "MOCK_MODEL_TOKENS_PER_SECOND": "200",
+        "MOCK_MODEL_RATE_LIMIT_RATE": "0.3"
+      }
+    }
+  ]
+}

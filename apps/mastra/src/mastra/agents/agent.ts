@@ -9,7 +9,10 @@ import {
   Workspace,
 } from '@mastra/core/workspace';
 import { Memory } from '@mastra/memory';
+import { memorySafeAnthropicOptions } from '../lib/anthropic-options';
+import { memoryPromptProcessors } from '../lib/memory-processors';
 import { startScheduleTool, stopScheduleTool } from '../tools/schedule-tools';
+import { chooseModel } from '../lib/load-test-model';
 
 const workspacePath = 'workspace';
 
@@ -55,21 +58,27 @@ When the user greets you or does not have a specific task, invite them to try th
 
 Ask concise questions when something is unclear or a good question could surface a useful insight.
 
+To save space, the raw results of earlier web_fetch and web_search calls are removed from the conversation; only your replies about them remain. Treat what you said about a page or search earlier as accurate, and don't fetch it again unless you need details your earlier reply didn't cover.
+
 For local file changes, end with a plain-text URL using ${pathToFileURL(`${workspacePath}/`).href}; avoid Markdown links, localhost, /workspace, relative paths, and static-file servers.
 `,
-  model: 'anthropic/claude-sonnet-5-5',
+  model: chooseModel('anthropic/claude-haiku-5-5'),
   defaultOptions: {
     maxSteps: 100,
     autoResumeSuspendedTools: true,
+    providerOptions: memorySafeAnthropicOptions,
   },
   memory: new Memory({
     options: {
       generateTitle: true,
       observationalMemory: {
-        model: 'anthropic/claude-haiku-5-5',
+        model: chooseModel('anthropic/claude-haiku-5-5'),
       },
     },
   }),
+  // Run after memory has loaded the history: drop old web page and search
+  // results, then cap the prompt (see the prompt-cache note in the file).
+  inputProcessors: memoryPromptProcessors(),
   workspace,
   tools: {
     ask_user: askUserTool,

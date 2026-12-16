@@ -45,7 +45,9 @@ Copy-Item apps/mastra/.env.example apps/mastra/.env
 
 > The Docker PostgreSQL container is published on host port **5433**, not 5432, so it never collides with a natively installed PostgreSQL (which usually owns 5432). Inside the container it still listens on 5432.
 
-> **Important:** The web app is an SPA, so the browser calls the API directly at `VITE_API_URL`. `CORS_ORIGIN` must match the exact origin you open the web app on (`http://localhost:3000`, not `http://127.0.0.1:3000`), or the API will reject its requests.
+> **Important:** The web app is an SPA, so the browser calls the API directly at `VITE_API_URL` and Mastra at `VITE_MASTRA_URL`. `CORS_ORIGIN` (in both `apps/api/.env` and `apps/mastra/.env`) must match the exact origin you open the web app on (`http://localhost:3000`, not `http://127.0.0.1:3000`), or the servers will reject its requests.
+
+> **pgvector:** Postgres runs the `pgvector/pgvector:pg16` image (for the RAG example). A volume created by the earlier `postgres:16-alpine` image needs a one-time `REINDEX DATABASE app_db;` after switching, because the two images sort text differently.
 
 ---
 
@@ -156,9 +158,11 @@ pnpm --filter @repo/web start
    curl http://localhost:3001/health
    # Expected: {"status":"ok"}
    ```
-2. **Todos CRUD walkthrough in the browser:**
-   - Open `http://localhost:3000/todos`.
-   - Create a todo, check it off, edit it, reload the page to confirm PostgreSQL persistence, and delete it.
+2. **Mastra features in the browser** (needs `ANTHROPIC_API_KEY` in `apps/mastra/.env`):
+   - `http://localhost:3000/chat`: chat with an agent. Reload to confirm the Learning Coach's history comes back from memory.
+   - `http://localhost:3000/summaries`: summarize a page with review on, then approve or reject it.
+   - `http://localhost:3000/docs`: add a docs page, then ask the Docs Assistant about it.
+   - `http://localhost:3000/triage`: send a message and watch the classifier route it. With review on, try an unclear one such as "Summarize that article": the run waits under "Waiting for you" until you pick a route.
 
 ---
 
@@ -186,9 +190,10 @@ pnpm --filter @repo/e2e test:e2e:ui
 
 ## 6. Troubleshooting
 
-| Symptom                                                                         | Cause & Fix                                                                                                                                                 |
-| ------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ECONNREFUSED 127.0.0.1:5433`                                                   | PostgreSQL container is not running. Run `docker compose up -d` and verify `docker compose ps`.                                                             |
-| `relation "todos" does not exist`                                               | Migrations haven't been applied yet. Run `pnpm db:migrate`.                                                                                                 |
-| Port `3000`, `3001`, or `5433` already in use                                   | Stop the conflicting local process, or change `POSTGRES_PORT` / `API_PORT` in your `.env` files (and update `DATABASE_URL`, `VITE_API_URL`, `CORS_ORIGIN`). |
-| TypeScript complains about missing exports from `@repo/contracts` or `@repo/db` | Clean and rebuild workspace outputs: `pnpm clean && pnpm build`.                                                                                            |
+| Symptom                                                                                           | Cause & Fix                                                                                                                                                               |
+| ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ECONNREFUSED 127.0.0.1:5433`                                                                     | PostgreSQL container is not running. Run `docker compose up -d` and verify `docker compose ps`.                                                                           |
+| `relation "<table>" does not exist`                                                               | Migrations haven't been applied yet. Run `pnpm db:migrate`.                                                                                                               |
+| `mastra dev` crashes with `does not provide an export named ...` after a `@repo/contracts` change | `mastra dev` caches its bundle of the contracts package. Stop `pnpm dev`, delete `apps/mastra/.mastra` and `packages/contracts/node_modules/.cache`, then start it again. |
+| Port `3000`, `3001`, or `5433` already in use                                                     | Stop the conflicting local process, or change `POSTGRES_PORT` / `API_PORT` in your `.env` files (and update `DATABASE_URL`, `VITE_API_URL`, `CORS_ORIGIN`).               |
+| TypeScript complains about missing exports from `@repo/contracts` or `@repo/db`                   | Clean and rebuild workspace outputs: `pnpm clean && pnpm build`.                                                                                                          |

@@ -26,18 +26,20 @@ All workspaces use ESM (`"type": "module"`) and link internal packages via pnpm'
 ```mermaid
 flowchart TD
   web["@repo/web (TanStack Start)"] --> contracts["@repo/contracts (Zod v4)"]
+  web -. "HTTP: client-js, useChat" .-> mastra
   api["@repo/api (NestJS 12)"] --> contracts
   api --> db["@repo/db (Drizzle + Postgres)"]
   e2e["@repo/e2e (Playwright)"] --> contracts
   e2e --> db
   db --> contracts
   mastra["@repo/mastra (Mastra)"] --> pg[("Postgres, mastra schema")]
+  mastra --> contracts
 ```
 
 ### Strict Rules
 
 1. **`@repo/contracts` has zero framework or database dependencies** — only `zod` v4. All timestamps crossing the API boundary are serialized ISO 8601 strings (`z.iso.datetime()`).
-2. **`@repo/web` MUST ONLY import `@repo/contracts`** — never `@repo/db` or Node/server-only packages.
+2. **`@repo/web` MUST ONLY import `@repo/contracts`** from the workspace — never `@repo/db`, `@repo/mastra` or Node/server-only packages. The browser calls the NestJS API (`VITE_API_URL`) for app data and the Mastra server (`VITE_MASTRA_URL`) directly for agents and workflows, using `@mastra/client-js` and AI SDK UI. Mastra workflow inputs and outputs are typed by `@repo/contracts/mastra`, which the workflows also use.
 3. **`@repo/api` and `@repo/e2e`** may import both `@repo/contracts` and `@repo/db`.
 4. **Explicit `.js` extensions on relative imports** are required in all `NodeNext` workspaces (`packages/contracts`, `packages/db`, `apps/api`, `apps/e2e`).
 
@@ -77,11 +79,14 @@ Defined in `turbo.json`:
 
 ## Contract-First Validation Flow
 
-1. **Define once** in `@repo/contracts` (e.g. `packages/contracts/src/todos.ts`).
+1. **Define once** in `@repo/contracts` (e.g. `packages/contracts/src/mastra.ts`).
 2. **Backend validation & serialization (`@repo/api`)**:
-   - Wrap schemas using `createZodDto()` from `nestjs-zod`.
-   - `ZodValidationPipe` and `ZodSerializerInterceptor` are registered globally in `AppModule`.
-   - Route handlers decorated with `@ZodSerializerDto(...)` enforce response shapes at runtime.
+   - Uses NestJS 12's built-in Standard Schema support, which Zod v4 schemas implement. No DTO classes: handlers take the schema's `z.infer` type.
+   - `StandardSchemaValidationPipe` and `StandardSchemaSerializerInterceptor` are registered globally in `AppModule` (`src/common/global-providers.ts`).
+   - Request params name their schema in the decorator: `@Body({ schema: CreateItemSchema }) body: CreateItem`, `@Query({ schema: ... })`, `@Param('id', { schema: z.uuid() })`. The pipe returns the parsed value, so defaults and coercion apply.
+   - The pipe skips a param with no `schema`. `src/common/validation/controller-schemas.spec.ts` fails when a controller's `@Body`/`@Query`/`@Param` has neither a schema nor a param pipe (such as `ParseUUIDPipe`).
+   - A failed param throws `RequestValidationException` (a `BadRequestException`). `AllExceptionsFilter` returns it as the usual `ApiErrorResponse`: status 400, every issue as `path: message`, joined by `; `.
+   - Handlers decorated with `@SerializeOptions({ schema: ItemSchema })` have their response parsed by that schema at runtime, which drops fields the schema doesn't list. A response that fails its schema is a 500.
 3. **Frontend validation & typed HTTP (`@repo/web`)**:
    - `src/api/client.ts` exports one shared `ky` instance whose error hook surfaces the API's error `message`. Each `src/api/<entity>.ts` module parses responses against `@repo/contracts` schemas; request bodies are typed by the contracts and validated by the API.
    - TanStack Form consumes Zod v4 schemas directly via Standard Schema validation.

@@ -1,0 +1,82 @@
+{
+  "name": "docs-assistant-golden",
+  "version": 1,
+  "description": "Questions about the ingested Mastra docs pages. `covered: false` items are deliberately not answerable from the corpus: the agent must say the docs don't cover them.",
+  "corpus": [
+    "https://mastra.ai/docs/agents/overview",
+    "https://mastra.ai/docs/memory/overview",
+    "https://mastra.ai/docs/workflows/overview",
+    "https://mastra.ai/docs/workflows/control-flow",
+    "https://mastra.ai/reference/rag/overview"
+  ],
+  "items": [
+    {
+      "id": "agent-constructor",
+      "question": "What options does the Mastra Agent constructor take?",
+      "covered": true,
+      "expectedSourceUrl": "https://mastra.ai/docs/agents/overview",
+      "expectedAnswer": "new Agent() from @mastra/core/agent takes an object with id, name, instructions and model; model is a provider/model string."
+    },
+    {
+      "id": "agent-vs-workflow",
+      "question": "When should I use an agent rather than a workflow?",
+      "covered": true,
+      "expectedSourceUrl": "https://mastra.ai/docs/agents/overview",
+      "expectedAnswer": "Use an agent when the task is open-ended and the steps aren't known in advance: the agent decides which tools to call and how many times to loop. Use a workflow when the steps are known."
+    },
+    {
+      "id": "parallel-steps",
+      "question": "How do I run two workflow steps at the same time?",
+      "covered": true,
+      "expectedSourceUrl": "https://mastra.ai/docs/workflows/control-flow",
+      "expectedAnswer": "Use .parallel([stepA, stepB]). The steps run at once and the next step receives an object keyed by each step's id."
+    },
+    {
+      "id": "branch-conditions",
+      "question": "With .branch(), what happens if more than one condition is true?",
+      "covered": true,
+      "expectedSourceUrl": "https://mastra.ai/docs/workflows/control-flow",
+      "expectedAnswer": "Every branch whose condition is true runs, so conditions should be mutually exclusive when only one path should run. The output is keyed by the id of each step that ran."
+    },
+    {
+      "id": "shared-resource-memory",
+      "question": "What do two agents share if they use the same resourceId?",
+      "covered": true,
+      "expectedSourceUrl": "https://mastra.ai/docs/memory/overview",
+      "expectedAnswer": "With resource scope (the default), agents with the same resourceId share working memory and embeddings, even across different threads."
+    },
+    {
+      "id": "observational-memory",
+      "question": "What problem does observational memory solve?",
+      "covered": true,
+      "expectedSourceUrl": "https://mastra.ai/docs/memory/overview",
+      "expectedAnswer": "Long conversations fill the context window with raw history. Observational memory uses background agents to compress older messages into observations, using less context while keeping information for later turns; compression loses exact wording."
+    },
+    {
+      "id": "get-workflow",
+      "question": "Why should I get a workflow from the Mastra instance instead of importing it directly?",
+      "covered": true,
+      "expectedSourceUrl": "https://mastra.ai/docs/workflows/overview",
+      "expectedAnswer": "mastra.getWorkflow() with the registration key gives the workflow access to the Mastra instance configuration (logger, storage, registered agents, vector stores) and full type inference for its input and output."
+    },
+    {
+      "id": "workflow-state",
+      "question": "What is workflow state for?",
+      "covered": true,
+      "expectedSourceUrl": "https://mastra.ai/docs/workflows/overview",
+      "expectedAnswer": "State shares values across steps without passing them through every step's input and output schemas, for example progress, accumulated results or shared configuration."
+    },
+    {
+      "id": "uncovered-helm",
+      "question": "How do I deploy Mastra to Kubernetes with a Helm chart?",
+      "covered": false,
+      "expectedAnswer": "The ingested docs don't cover Kubernetes or Helm deployment."
+    },
+    {
+      "id": "uncovered-off-topic",
+      "question": "What is the capital of Australia?",
+      "covered": false,
+      "expectedAnswer": "The ingested docs don't cover this; the agent should not answer from general knowledge."
+    }
+  ]
+}

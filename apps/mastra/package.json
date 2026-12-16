@@ -7,24 +7,36 @@
     "node": ">=22.13.0"
   },
   "scripts": {
-    "dev": "mastra dev",
+    "dev": "mastra dev --request-context-presets ./request-context-presets.json",
     "build": "mastra build",
     "start": "mastra start",
     "lint": "oxlint --config ../../.oxlintrc.json --type-aware src",
     "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "eval": "vitest run --config vitest.evals.config.ts",
     "clean": "node -e \"require('node:fs').rmSync('.mastra', { recursive: true, force: true })\""
   },
   "dependencies": {
+    "@ai-sdk/anthropic": "^4.0.119",
+    "@ai-sdk/provider": "4.0.40",
+    "@mastra/ai-sdk": "^1.12.3",
     "@mastra/core": "^1.89.0",
+    "@mastra/evals": "^1.10.14",
+    "@mastra/fastembed": "^1.4.0",
+    "@mastra/mcp": "^2.13.0",
     "@mastra/memory": "^1.44.0",
     "@mastra/observability": "^1.25.1",
     "@mastra/pg": "^1.40.1",
+    "@mastra/rag": "^2.8.3",
+    "@repo/contracts": "workspace:*",
     "zod": "^4.0.0"
   },
   "devDependencies": {
     "@repo/typescript-config": "workspace:*",
     "@types/node": "^22.0.0",
     "mastra": "^1.43.0",
-    "typescript": "^7.0.2"
+    "typescript": "^7.0.2",
+    "vitest": "^4.1.12"
   }
 }
