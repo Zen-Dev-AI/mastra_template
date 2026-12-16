@@ -7,7 +7,7 @@ Guidelines for coding agents and contributors working in this monorepo.
 - `packages/typescript-config` (`@repo/typescript-config`): Shared `base.json`, `node.json`, and `react-app.json`.
 - `packages/contracts` (`@repo/contracts`): Zod v4 schemas and inferred TypeScript types only. Zero DB or framework dependencies.
 - `packages/db` (`@repo/db`): Drizzle ORM schema, client factory, SQL migrations, and `@repo/db/testing` (`createTestDb()`, an in-memory PGlite for tests).
-- `apps/api` (`@repo/api`): NestJS 12 REST API (`nestjs-zod`, `nestjs-pino`, `helmet`, Vitest 4).
+- `apps/api` (`@repo/api`): NestJS 12 REST API (built-in Standard Schema validation, `nestjs-pino`, `helmet`, Vitest 4).
 - `apps/web` (`@repo/web`): TanStack Start (Vite 8, React 19, TanStack Router, TanStack Query, TanStack Form, Tailwind CSS v4, `ky`).
 - `apps/e2e` (`@repo/e2e`): Playwright E2E and API contract test suite.
 - `apps/mastra` (`@repo/mastra`): Mastra agents, tools, and workflows under `src/mastra/` (built and served by the `mastra` CLI, Studio on port 4111). Storage is `@mastra/pg` on `DATABASE_URL`, in the `mastra` schema. Its workflow I/O schemas live in `@repo/contracts/mastra`.
@@ -22,7 +22,7 @@ Guidelines for coding agents and contributors working in this monorepo.
    - `apps/mastra` MUST NOT write to the `public` schema: Mastra owns the `mastra` schema, Drizzle owns `public`.
 4. **Contract-first validation:**
    - Define request/response/error schemas in `@repo/contracts` using Zod v4 (`z.uuid()`, `z.iso.datetime()`).
-   - Wrap schemas with `createZodDto()` in `apps/api` and decorate handlers with `@ZodSerializerDto(...)`.
+   - In `apps/api`, pass each schema to its param decorator (`@Body({ schema: CreateItemSchema }) body: CreateItem`, the same for `@Query` and `@Param`) and declare each response schema with `@SerializeOptions({ schema: ItemSchema })`. The global `StandardSchemaValidationPipe` skips a param with no `schema`, so every `@Body`/`@Query`/`@Param` needs one (or a param pipe such as `ParseUUIDPipe`); `controller-schemas.spec.ts` fails otherwise.
    - In `apps/web`, put API calls in `src/api/<entity>.ts` using the shared ky instance from `src/api/client.ts`, and parse every response with its `@repo/contracts` schema.
    - Mastra calls work the same way: `src/api/mastra-client.ts` holds the shared `MastraClient`, and workflow results are parsed with the `@repo/contracts/mastra` schemas the workflows themselves declare. Streaming chat uses `useChat()` against the Mastra server's `/chat/:agentId` route.
 5. **NestJS DI & Testing:**

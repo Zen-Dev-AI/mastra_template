@@ -81,9 +81,12 @@ Defined in `turbo.json`:
 
 1. **Define once** in `@repo/contracts` (e.g. `packages/contracts/src/mastra.ts`).
 2. **Backend validation & serialization (`@repo/api`)**:
-   - Wrap schemas using `createZodDto()` from `nestjs-zod`.
-   - `ZodValidationPipe` and `ZodSerializerInterceptor` are registered globally in `AppModule`.
-   - Route handlers decorated with `@ZodSerializerDto(...)` enforce response shapes at runtime.
+   - Uses NestJS 12's built-in Standard Schema support, which Zod v4 schemas implement. No DTO classes: handlers take the schema's `z.infer` type.
+   - `StandardSchemaValidationPipe` and `StandardSchemaSerializerInterceptor` are registered globally in `AppModule` (`src/common/global-providers.ts`).
+   - Request params name their schema in the decorator: `@Body({ schema: CreateItemSchema }) body: CreateItem`, `@Query({ schema: ... })`, `@Param('id', { schema: z.uuid() })`. The pipe returns the parsed value, so defaults and coercion apply.
+   - The pipe skips a param with no `schema`. `src/common/validation/controller-schemas.spec.ts` fails when a controller's `@Body`/`@Query`/`@Param` has neither a schema nor a param pipe (such as `ParseUUIDPipe`).
+   - A failed param throws `RequestValidationException` (a `BadRequestException`). `AllExceptionsFilter` returns it as the usual `ApiErrorResponse`: status 400, every issue as `path: message`, joined by `; `.
+   - Handlers decorated with `@SerializeOptions({ schema: ItemSchema })` have their response parsed by that schema at runtime, which drops fields the schema doesn't list. A response that fails its schema is a 500.
 3. **Frontend validation & typed HTTP (`@repo/web`)**:
    - `src/api/client.ts` exports one shared `ky` instance whose error hook surfaces the API's error `message`. Each `src/api/<entity>.ts` module parses responses against `@repo/contracts` schemas; request bodies are typed by the contracts and validated by the API.
    - TanStack Form consumes Zod v4 schemas directly via Standard Schema validation.

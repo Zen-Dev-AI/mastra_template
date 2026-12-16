@@ -20,9 +20,9 @@ Follow these steps whenever you add a new domain entity. The starter originally 
 
 ## Step 3: Implement NestJS Module (`apps/api`)
 
-1. Create `apps/api/src/<entity>/dto/<entity>.dto.ts` wrapping your `@repo/contracts` schemas with `createZodDto()`.
+1. Import your `@repo/contracts` schemas and their `z.infer` types directly; there are no DTO classes.
 2. Create `<entity>.service.ts` injecting `@Inject(DRIZZLE_DB) private readonly db: Database` and serializing `Date` columns with `.toISOString()`.
-3. Create `<entity>.controller.ts` with `@ZodSerializerDto(...)` on each handler.
+3. Create `<entity>.controller.ts`: give each `@Body`/`@Query`/`@Param` its schema (`@Body({ schema: CreateItemSchema }) body: CreateItem`) and each handler `@SerializeOptions({ schema: ItemSchema })`.
 4. Register `<Entity>Module` in `apps/api/src/app.module.ts`.
    - Reference: `apps/api/src/health/` (controller, module and spec)
 

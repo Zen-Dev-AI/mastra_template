@@ -8,8 +8,6 @@ import {
 } from '@nestjs/common';
 import type { ApiErrorResponse } from '@repo/contracts/errors';
 import type { Request, Response } from 'express';
-import { ZodValidationException } from 'nestjs-zod';
-import type { ZodError } from 'zod';
 
 @Catch()
 export class AllExceptionsFilter implements ExceptionFilter {
@@ -50,21 +48,6 @@ export class AllExceptionsFilter implements ExceptionFilter {
     statusCode: number;
     message: string;
   } {
-    if (exception instanceof ZodValidationException) {
-      const zodError = exception.getZodError() as ZodError;
-      const issues = zodError.issues
-        .map((issue) =>
-          issue.path.length > 0
-            ? `${issue.path.join('.')}: ${issue.message}`
-            : issue.message,
-        )
-        .join('; ');
-      return {
-        statusCode: HttpStatus.BAD_REQUEST,
-        message: issues || 'Validation failed',
-      };
-    }
-
     if (exception instanceof HttpException) {
       const statusCode = exception.getStatus();
       const raw = exception.getResponse();
