@@ -28,10 +28,15 @@ Guidelines for coding agents and contributors working in this monorepo.
 5. **NestJS DI & Testing:**
    - Do NOT use `import type` for classes injected in NestJS constructors (`emitDecoratorMetadata` needs the runtime class reference).
    - Co-locate unit tests (`*.spec.ts`) and test data factories (`*.factory.ts`) inside each feature folder (both are excluded from `dist/` by `tsconfig.build.json`).
-6. **TypeScript 7 toolchain:**
+6. **Data access (`apps/api`):**
+   - Drizzle queries live in the feature's service (`<feature>.service.ts`). Do NOT add a repository that only forwards one Drizzle call per method: Drizzle is already the typed query API.
+   - Extract a `<feature>.repository.ts` (an `@Injectable()` in the same feature folder, injected like any provider) only when the same query or write is needed by more than one service, or when the service also coordinates queues, workflows, storage or other services and moving its SQL out makes that flow readable.
+   - A write with rules (allowed status transitions, guarded `UPDATE … WHERE`) has exactly one owner function. Once a second caller needs it, move it to a repository; never copy a guarded query.
+   - Test SQL against `createTestDb()` (PGlite with the real migrations), because the SQL is often the logic. Do NOT mock Drizzle or a repository to test it.
+7. **TypeScript 7 toolchain:**
    - `apps/api` builds with plain `tsc`. Do NOT add `@nestjs/cli` or `nest build`/`nest start`: the Nest CLI needs the TypeScript JS API, which TypeScript 7 does not ship.
    - `@types/*` are not auto-included. When a workspace needs Node (or other) globals, add them to that workspace's `compilerOptions.types`, not to the shared presets.
-7. **Web app layout (`apps/web/src`):**
+8. **Web app layout (`apps/web/src`):**
    - The app runs TanStack Start in SPA mode (no SSR, no server functions). Read config from `import.meta.env.VITE_*` via `lib/config.ts`, never `process.env`.
    - `router.tsx` is the only file at the `src` root (the TanStack Start entry). Everything else lives in a folder.
    - `api/`: API calls and query options. `lib/`: `config.ts` (env/config), `utils.ts` (`cn`), `helpers.ts` (reusable helpers).
