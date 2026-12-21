@@ -40,7 +40,7 @@ apps/mastra/src/mastra/
   - Sonnet 5.5 for staff on the docs assistant, and as the eval judge.
 - **Tests:** Vitest 4 unit tests, which never call a model, and eval files that do.
 
-**Web app** (`apps/web`, port 3000): Chat, Summaries, Docs and Triage pages, which call the Mastra server on port 4111. Shared input and output schemas live in `@repo/contracts/mastra`.
+**Web app** (`apps/web`, port 3000): Chat, Summaries, Docs, Triage and Metrics pages, which call the Mastra server on port 4111. Shared input and output schemas live in `@repo/contracts/mastra`.
 
 ## 2. The Mastra instance
 
@@ -459,6 +459,8 @@ Runs a guard stops never reach output processors. For those, the report reads `t
 
 [run-report.ts](../apps/mastra/src/mastra/metrics/run-report.ts) and [route.ts](../apps/mastra/src/mastra/metrics/route.ts) serve `GET /metrics/docs-assistant?hours=24`, aggregated when requested from Mastra's stored spans and metrics: outcomes, cost per run and per resolved task, a token breakdown, and P50/P95 latency and time to first token.
 
+The web app's **Metrics** page reads it, parses it with `DocsAssistantRunReportSchema` and shows the outcome mix, cost per resolved task, P50/P95 latency with time to first token apart from the total, and tokens split into input, cache read, cache write, text and reasoning ([details](./observability.md#the-metrics-page)).
+
 ## 10. Memory processors ([details](./memory-processors.md))
 
 [memory-processors.ts](../apps/mastra/src/mastra/lib/memory-processors.ts), on the starter agent:
@@ -646,6 +648,6 @@ The non-obvious problems found along the way, each with symptom, fix and cost, a
 
 **Possible next steps:**
 
-- A metrics page in the web app.
+- Trends on the Metrics page: the report per hour or day, so a change shows as a line rather than one number.
 - Show users what the docs assistant remembers about them (a read-only view over `user-memory`, with a forget button).
 - Tag memory with the classification of the pages actually retrieved in the run, instead of the writer's highest clearance, so harmless items survive a downgrade.

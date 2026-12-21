@@ -67,3 +67,22 @@ Nothing is pre-aggregated. Mastra keeps the raw spans and metrics, and the route
 4. P50/P95 are computed with the nearest-rank method over the runs.
 
 For dashboards over time, Mastra's own `getMetricPercentiles` and `getMetricTimeSeries` (store, `MastraClient`, or `POST /api/observability/metrics/*`) give bucketed percentiles of the built-in metrics, for example `mastra_agent_duration_ms`.
+
+## The Metrics page
+
+The web app's **Metrics** page (`apps/web/src/pages/metrics/`, nav link "Metrics") shows the same report for the last 24 hours, 7 days or 30 days (`?hours=24|168|720`):
+
+| Section  | From the report                                                  | Shown as                                                                |
+| -------- | ---------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| Outcomes | `runs`, `outcomes`                                               | A stacked bar and the count and share of resolved, escalated and failed |
+| Cost     | `cost.perResolved`, `cost.perRun`, `cost.total`                  | Cost per resolved task first, since that's the number that matters      |
+| Latency  | `latencyMs.timeToFirstToken`, `latencyMs.total`                  | P50 and P95, time to first token on its own row, apart from the total   |
+| Tokens   | `tokens.input`, `cacheRead`, `cacheWrite`, `output`, `reasoning` | One row each; `output` is labelled "Text" (output text tokens)          |
+
+How it's built:
+
+- `src/api/metrics.ts` calls the route through `mastraHttp` (a `ky` instance on the Mastra URL; the client SDK doesn't cover custom `apiRoutes`) and parses the body with `DocsAssistantRunReportSchema` from `@repo/contracts/mastra`, the schema the route itself validates against. A response that breaks the contract shows as an error, not as wrong numbers.
+- The query refetches every 30 seconds while the page is open, and there is a Refresh button.
+- Loading, error ("Is the Mastra server running?") and empty ("No Docs Assistant runs in this window yet") states are separate. The page computes nothing but shares for display: every number comes from the report.
+
+The endpoint already had every field the page needed, so the report didn't change. `apps/e2e/tests/metrics.spec.ts` covers the four states against a mocked route (the e2e suite doesn't start Mastra).

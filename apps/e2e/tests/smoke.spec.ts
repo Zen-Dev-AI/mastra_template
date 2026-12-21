@@ -34,7 +34,7 @@ test.describe('Web app', () => {
     ).toBeVisible();
 
     const nav = page.getByRole('navigation');
-    for (const name of ['Chat', 'Summaries', 'Docs']) {
+    for (const name of ['Chat', 'Summaries', 'Docs', 'Triage', 'Metrics']) {
       await expect(nav.getByRole('link', { name })).toBeVisible();
     }
   });
