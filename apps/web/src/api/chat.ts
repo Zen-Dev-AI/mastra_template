@@ -25,8 +25,8 @@ export const chatAgents: readonly ChatAgent[] = [
     id: 'docs-assistant',
     name: 'Docs Assistant',
     description:
-      'Answers from the ingested docs pages and cites its sources (RAG).',
-    hasMemory: false,
+      'Answers from the ingested docs pages and cites its sources (RAG), and remembers your preferences and corrections.',
+    hasMemory: true,
   },
   {
     id: 'agent',

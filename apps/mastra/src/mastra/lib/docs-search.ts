@@ -32,6 +32,11 @@ export interface Passage {
   title: string | null;
   topic: string | null;
   section: string | null;
+  /**
+   * The page's classification, as stored on the chunk. Returned so memory
+   * can tell, later, which role may see what this search found.
+   */
+  classification: string | null;
   /** Vector similarity, or the blended rerank score when reranked. */
   score: number;
 }
@@ -82,6 +87,7 @@ function toPassage(result: QueryResult, score: number): Passage | null {
     title: str(metadata.title),
     topic: str(metadata.topic),
     section: str(metadata.section),
+    classification: str(metadata.classification),
     score,
   };
 }
