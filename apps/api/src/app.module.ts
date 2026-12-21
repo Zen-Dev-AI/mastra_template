@@ -3,6 +3,11 @@ import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { LoggerModule } from 'nestjs-pino';
 import { GLOBAL_PROVIDERS } from './common/global-providers.js';
+import {
+  requestLogLevel,
+  serializeRequest,
+  serializeResponse,
+} from './common/logging/http-logging.js';
 import { type EnvConfig, validateEnv } from './config/env.schema.js';
 import { DatabaseModule } from './db/database.module.js';
 import { HealthModule } from './health/health.module.js';
@@ -31,6 +36,8 @@ import { HealthModule } from './health/health.module.js';
               res.setHeader('x-request-id', id);
               return id;
             },
+            serializers: { req: serializeRequest, res: serializeResponse },
+            customLogLevel: requestLogLevel,
             redact: {
               paths: [
                 'req.headers.authorization',
