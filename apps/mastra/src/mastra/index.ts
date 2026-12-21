@@ -9,6 +9,7 @@ import { PgVector, PostgresStoreVNext } from '@mastra/pg';
 import { agent } from './agents/agent';
 import { docsAssistantAgent } from './agents/docs-assistant-agent';
 import { docsBaselineAgent } from './agents/docs-baseline-agent';
+import { docsAssistantAgUiRoute } from './generative-ui/route';
 import { docsMcpServer } from './mcp/docs-server';
 import { learningCoachAgent } from './agents/learning-coach-agent';
 import { summarizerAgent } from './agents/summarizer-agent';
@@ -90,6 +91,9 @@ export const mastra = new Mastra({
       chatRoute({ path: '/chat/:agentId', version: 'v7' }),
       // GET /metrics/docs-assistant: outcome, cost and latency report.
       docsAssistantMetricsRoute,
+      // POST /ag-ui/docs-assistant: the docs assistant over AG-UI, with the
+      // generative UI catalog (docs/generative-ui.md).
+      docsAssistantAgUiRoute,
     ],
   },
   // pgvector in the same database and schema, for the RAG example.

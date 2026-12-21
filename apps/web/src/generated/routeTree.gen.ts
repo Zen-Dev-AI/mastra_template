@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './../pages/__root'
 import { Route as homeIndexRouteImport } from './../pages/(home)/index'
 import { Route as ChatIndexRouteImport } from './../pages/chat/index'
 import { Route as DocsIndexRouteImport } from './../pages/docs/index'
+import { Route as GenerativeUiIndexRouteImport } from './../pages/generative-ui/index'
 import { Route as MetricsIndexRouteImport } from './../pages/metrics/index'
 import { Route as SummariesIndexRouteImport } from './../pages/summaries/index'
 import { Route as TriageIndexRouteImport } from './../pages/triage/index'
@@ -29,6 +30,11 @@ const ChatIndexRoute = ChatIndexRouteImport.update({
 const DocsIndexRoute = DocsIndexRouteImport.update({
   id: '/docs/',
   path: '/docs/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GenerativeUiIndexRoute = GenerativeUiIndexRouteImport.update({
+  id: '/generative-ui/',
+  path: '/generative-ui/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const MetricsIndexRoute = MetricsIndexRouteImport.update({
@@ -51,6 +57,7 @@ export interface FileRoutesByFullPath {
   '/': typeof homeIndexRoute
   '/chat/': typeof ChatIndexRoute
   '/docs/': typeof DocsIndexRoute
+  '/generative-ui/': typeof GenerativeUiIndexRoute
   '/metrics/': typeof MetricsIndexRoute
   '/summaries/': typeof SummariesIndexRoute
   '/triage/': typeof TriageIndexRoute
@@ -59,6 +66,7 @@ export interface FileRoutesByTo {
   '/': typeof homeIndexRoute
   '/chat': typeof ChatIndexRoute
   '/docs': typeof DocsIndexRoute
+  '/generative-ui': typeof GenerativeUiIndexRoute
   '/metrics': typeof MetricsIndexRoute
   '/summaries': typeof SummariesIndexRoute
   '/triage': typeof TriageIndexRoute
@@ -68,6 +76,7 @@ export interface FileRoutesById {
   '/(home)/': typeof homeIndexRoute
   '/chat/': typeof ChatIndexRoute
   '/docs/': typeof DocsIndexRoute
+  '/generative-ui/': typeof GenerativeUiIndexRoute
   '/metrics/': typeof MetricsIndexRoute
   '/summaries/': typeof SummariesIndexRoute
   '/triage/': typeof TriageIndexRoute
@@ -75,14 +84,28 @@ export interface FileRoutesById {
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    '/' | '/chat/' | '/docs/' | '/metrics/' | '/summaries/' | '/triage/'
+    | '/'
+    | '/chat/'
+    | '/docs/'
+    | '/generative-ui/'
+    | '/metrics/'
+    | '/summaries/'
+    | '/triage/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/chat' | '/docs' | '/metrics' | '/summaries' | '/triage'
+  to:
+    | '/'
+    | '/chat'
+    | '/docs'
+    | '/generative-ui'
+    | '/metrics'
+    | '/summaries'
+    | '/triage'
   id:
     | '__root__'
     | '/(home)/'
     | '/chat/'
     | '/docs/'
+    | '/generative-ui/'
     | '/metrics/'
     | '/summaries/'
     | '/triage/'
@@ -92,6 +115,7 @@ export interface RootRouteChildren {
   homeIndexRoute: typeof homeIndexRoute
   ChatIndexRoute: typeof ChatIndexRoute
   DocsIndexRoute: typeof DocsIndexRoute
+  GenerativeUiIndexRoute: typeof GenerativeUiIndexRoute
   MetricsIndexRoute: typeof MetricsIndexRoute
   SummariesIndexRoute: typeof SummariesIndexRoute
   TriageIndexRoute: typeof TriageIndexRoute
@@ -118,6 +142,13 @@ declare module '@tanstack/react-router' {
       path: '/docs'
       fullPath: '/docs/'
       preLoaderRoute: typeof DocsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/generative-ui/': {
+      id: '/generative-ui/'
+      path: '/generative-ui'
+      fullPath: '/generative-ui/'
+      preLoaderRoute: typeof GenerativeUiIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/metrics/': {
@@ -148,6 +179,7 @@ const rootRouteChildren: RootRouteChildren = {
   homeIndexRoute: homeIndexRoute,
   ChatIndexRoute: ChatIndexRoute,
   DocsIndexRoute: DocsIndexRoute,
+  GenerativeUiIndexRoute: GenerativeUiIndexRoute,
   MetricsIndexRoute: MetricsIndexRoute,
   SummariesIndexRoute: SummariesIndexRoute,
   TriageIndexRoute: TriageIndexRoute,

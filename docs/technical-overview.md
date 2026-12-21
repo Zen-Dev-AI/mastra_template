@@ -13,6 +13,7 @@ How the Mastra app is put together: the main pieces, the code that matters, and 
 - Cost and latency metrics.
 - MCP.
 - Memory across runs, filtered by role.
+- Generative UI: catalog components over AG-UI (OpenUI).
 - A mock model for load testing.
 
 Around it are a general starter agent, a learning coach with memory, page-summary workflows, and a triage flow with a human in the loop.
@@ -28,19 +29,21 @@ apps/mastra/src/mastra/
 ├── metrics/      outcome tagging, cost/latency report, GET /metrics/docs-assistant
 ├── mcp/          docs MCP server · vetted third-party fetch server
 ├── user-memory/  the docs assistant's per-user memory: schema + migration, role policy, write guard
+├── generative-ui/ OpenUI catalog prompt (processor) · POST /ag-ui/docs-assistant (AG-UI)
 └── tools/        schedule tools
 ```
 
 **Stack:**
 
 - **Mastra:** `@mastra/core` 1.89, `@mastra/memory`, `@mastra/pg` (Postgres storage and pgvector), `@mastra/rag`, `@mastra/evals`, `@mastra/mcp` and `@mastra/observability`.
+- **Generative UI:** `@ag-ui/mastra` (AG-UI bridge) and `@openuidev/lang-core` (OpenUI Lang prompt and parser).
 - **Embeddings:** `@mastra/fastembed`, i.e. `bge-small-en-v1.5` running locally on the CPU, with no API key.
 - **Models:** Claude through Mastra's model router (`ANTHROPIC_API_KEY`):
   - Haiku 5.5 by default.
   - Sonnet 5.5 for staff on the docs assistant, and as the eval judge.
 - **Tests:** Vitest 4 unit tests, which never call a model, and eval files that do.
 
-**Web app** (`apps/web`, port 3000): Chat, Summaries, Docs, Triage and Metrics pages, which call the Mastra server on port 4111. Shared input and output schemas live in `@repo/contracts/mastra`.
+**Web app** (`apps/web`, port 3000): Chat, Summaries, Docs, Triage, Generative UI and Metrics pages, which call the Mastra server on port 4111. Shared input and output schemas live in `@repo/contracts/mastra`; the generative UI catalog lives in `@repo/contracts/generative-ui`.
 
 ## 2. The Mastra instance
 
@@ -173,7 +176,8 @@ request (+ requestContext.role)
   ▼
 input processors: stopRepeatedToolFailure → capRunSpend →
                   blockPromptInjection → redactPiiFromQuestion →            §7
-                  RecallUserMemory (this role's items only)                 §4.1
+                  RecallUserMemory (this role's items only) →              §4.1
+                  OfferGenerativeUi (AG-UI requests only: the catalog)      §4.2
   ▼  every model call: HideHistoryAboveRole drops old turns above the role  §4.1
   ▼
 model = DOCS_MODEL_BY_ROLE[role]   (guest: Haiku, staff: Sonnet)            §6
@@ -236,6 +240,37 @@ inputProcessors: [...docsAssistantInputGuards, new RecallUserMemory(), new HideH
 - **Role on write and read.** Free text is tagged with the writer's highest clearance; recall shows only what the current role may see, so a downgraded user loses what they wrote at the old level. Earlier thread turns that retrieved pages above the role are dropped from the prompt.
 - **Corrections never beat sources.** A fact correction is recalled as an unverified claim: the agent searches again and says when the docs disagree.
 - **Versioned schema.** `schemaVersion` 2 (v1 was flat). `readStoredUserMemory()` upgrades any known version, purely and idempotently; records migrate in place on recall, on write, or in bulk with the `migrate-user-memory` workflow.
+
+### 4.2 Generative UI ([details](./generative-ui.md))
+
+`POST /ag-ui/docs-assistant` runs the docs assistant through `@ag-ui/mastra`'s `MastraAgent` and streams AG-UI events. It sets `requestContext.ui = 'openui'`, so `OfferGenerativeUi` adds the catalog to the prompt: when to use a component, and the OpenUI Lang signatures generated from the catalog. The answer is text, plus at most a few `openui-lang` blocks.
+
+```ts
+// @repo/contracts/generative-ui: the one definition of the catalog (Zod only)
+export const GENERATIVE_UI_CATALOG = {
+  SourceCards: { props: SourceCardsPropsSchema, description: '…' },
+  Steps: { props: StepsPropsSchema, description: '…' },
+  ComparisonTable: { props: ComparisonTablePropsSchema, description: '…' },
+} as const;
+export function planAnswer(
+  answer: string,
+  parse: ParseBlock,
+  complete = true,
+): AnswerPart[];
+// → text | components | fallback | pending
+
+// apps/mastra generative-ui/library.ts (and apps/web lib/generative-ui.ts)
+const library = createLibrary({
+  components: [answer, sourceCards, steps, comparisonTable],
+  root: 'Answer',
+});
+library.prompt(); // the model's reference · createParser(library.toJSONSchema()) → ParseBlock
+```
+
+- **One catalog.** The server's prompt (`library.prompt()`) and the web app's validation come from the same Zod schemas. Contracts stay Zod-only: each app builds the OpenUI library from them with `@openuidev/lang-core`. Renderers are typed by the catalog's names.
+- **Validation in two layers.** OpenUI's parser (unknown component, wrong type, missing prop), then each component's Zod schema (http(s) URLs only, lengths, one cell per column). Any error rejects the whole block, which is then shown as plain text built from its strings. Model output is never rendered as HTML.
+- **The route trusts little.** Only the newest user message is passed (the thread is in memory). The client's tools and other forwarded props are dropped, so a client can't add tools or switch on A2UI injection.
+- **A2UI was compared, not built** (see the details page): it needs a render subagent and an A2UI renderer, for interactivity these read-only components don't need.
 
 ## 5. RAG ([details](./rag.md))
 
@@ -433,6 +468,7 @@ The other eval files:
 - `governance.eval.ts`: a guest can't retrieve an internal page.
 - `mcp.eval.ts`: covers the MCP server.
 - `docs-memory.eval.ts`: memory across runs (a preference and a correction applied in a later thread, a correction the docs contradict, a role downgrade).
+- `docs-generative-ui.eval.ts`: the agent picks `Steps`, `ComparisonTable` or `SourceCards` when the answer has that shape, and plain text for a definition or an off-topic question.
 
 ## 9. Metrics ([details](./observability.md))
 
@@ -628,7 +664,7 @@ The non-obvious problems found along the way, each with symptom, fix and cost, a
 | `pnpm format:check`                    | oxfmt                                                                                                                                                       |
 | `pnpm turbo build typecheck lint test` | All packages. Mastra unit tests never call a model: they use mock models (`createMockModel`), injected dependencies, and `InMemoryStore` for suspend/resume |
 | `pnpm test:e2e`                        | Playwright                                                                                                                                                  |
-| `pnpm eval`                            | Real models plus pgvector: golden set, retrieval, baseline, governance, MCP                                                                                 |
+| `pnpm eval`                            | Real models plus pgvector: golden set, retrieval, baseline, governance, MCP, memory across runs, generative UI                                              |
 
 `mastra build` refuses to run while `mastra dev` is running in the same folder, so stop the dev server before running the build checks.
 
@@ -651,3 +687,6 @@ The non-obvious problems found along the way, each with symptom, fix and cost, a
 - Trends on the Metrics page: the report per hour or day, so a change shows as a line rather than one number.
 - Show users what the docs assistant remembers about them (a read-only view over `user-memory`, with a forget button).
 - Tag memory with the classification of the pages actually retrieved in the run, instead of the writer's highest clearance, so harmless items survive a downgrade.
+- Check `SourceCards` URLs against the pages search-docs returned in the run (server-side, before the answer is sent), not only by instruction and the eval.
+- Render catalog components in the main Chat page too, for the docs assistant, and keep the AG-UI page as the protocol example.
+- A2UI for interactive surfaces, if one is needed (a preferences form over `user-memory`, say), next to the read-only OpenUI components.

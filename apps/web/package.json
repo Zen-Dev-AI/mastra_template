@@ -12,9 +12,12 @@
     "clean": "node -e \"for (const d of ['dist', '.output', '.tanstack']) require('node:fs').rmSync(d, { recursive: true, force: true })\""
   },
   "dependencies": {
+    "@ag-ui/client": "1.0.6",
+    "@ag-ui/core": "1.0.6",
     "@ai-sdk/react": "^4.0.200",
     "@fontsource-variable/geist": "^5.3.1",
     "@mastra/client-js": "^1.65.0",
+    "@openuidev/lang-core": "1.3.1",
     "@repo/contracts": "workspace:*",
     "@tailwindcss/vite": "^4.1.18",
     "@tanstack/react-devtools": "^0.10.15",

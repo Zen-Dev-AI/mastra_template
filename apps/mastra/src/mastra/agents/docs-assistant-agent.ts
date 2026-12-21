@@ -24,6 +24,7 @@ import {
   canListPages,
   DOCS_MODEL_BY_ROLE,
 } from '../lib/docs-assistant-profile';
+import { OfferGenerativeUi } from '../generative-ui/offer-generative-ui';
 import { listDocsPages } from '../lib/docs-pages';
 import {
   LIST_DOCS_PAGES_TOOL_KEY,
@@ -200,11 +201,13 @@ Memory across conversations (only when a <user_memory> block or the memory tools
   // blocks ends the run with a tripwire naming it.
   // Memory runs after the guards (a blocked question recalls nothing):
   // the user's record is added for this role, and earlier turns of the
-  // thread that retrieved documents above this role are hidden.
+  // thread that retrieved documents above this role are hidden. On AG-UI
+  // requests the component catalog is offered last (docs/generative-ui.md).
   inputProcessors: [
     ...docsAssistantInputGuards,
     new RecallUserMemory(),
     new HideHistoryAboveRole(),
+    new OfferGenerativeUi(),
   ],
   // Tags each completed run resolved/escalated/failed for the metrics.
   outputProcessors: [...docsAssistantOutputGuards, new TagRunOutcome()],

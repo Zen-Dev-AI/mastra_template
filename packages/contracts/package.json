@@ -15,6 +15,10 @@
     "./mastra": {
       "types": "./dist/mastra.d.ts",
       "import": "./dist/mastra.js"
+    },
+    "./generative-ui": {
+      "types": "./dist/generative-ui.d.ts",
+      "import": "./dist/generative-ui.js"
     }
   },
   "scripts": {
