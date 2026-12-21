@@ -10,7 +10,11 @@ import type {
 import { ROLE_CLEARANCE, roleFrom } from '../lib/access';
 import { LIST_DOCS_PAGES_TOOL_KEY, SEARCH_DOCS_TOOL_KEY } from '../lib/rag';
 import { recallableMemory, renderRecalledMemory } from './policy';
-import { loadUserMemory, type UserMemoryStore } from './store';
+import {
+  loadUserMemory,
+  migrateStoredUserMemory,
+  type UserMemoryStore,
+} from './store';
 import { userMemoryStoreOf } from './tools';
 
 type StoreFor = (
@@ -44,7 +48,12 @@ export class RecallUserMemory implements Processor<'recall-user-memory'> {
       return messages;
     }
 
-    const { memory } = await loadUserMemory(store, userId);
+    const { memory, status } = await loadUserMemory(store, userId);
+    if (status === 'migrated') {
+      // Read on an old schema: store it upgraded, so the record is migrated
+      // in place the first time its user comes back.
+      await migrateStoredUserMemory(store, userId);
+    }
     const text = renderRecalledMemory(
       recallableMemory(memory, roleFrom(requestContext)),
     );

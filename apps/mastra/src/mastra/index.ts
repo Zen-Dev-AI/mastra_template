@@ -13,10 +13,11 @@ import { docsMcpServer } from './mcp/docs-server';
 import { learningCoachAgent } from './agents/learning-coach-agent';
 import { summarizerAgent } from './agents/summarizer-agent';
 import { docsAssistantScorers } from './evals';
-import { VECTOR_STORE_NAME } from './lib/rag';
+import { MASTRA_SCHEMA, VECTOR_STORE_NAME } from './lib/rag';
 import { docsAssistantMetricsRoute } from './metrics/route';
 import { startScheduleTool, stopScheduleTool } from './tools/schedule-tools';
 import { ingestPagesWorkflow } from './workflows/ingest-pages-workflow';
+import { migrateUserMemoryWorkflow } from './workflows/migrate-user-memory-workflow';
 import { pageSummaryWorkflow } from './workflows/page-summary-workflow';
 import { reviewedPageSummaryWorkflow } from './workflows/reviewed-page-summary-workflow';
 import { reviewedTriageWorkflow } from './workflows/reviewed-triage-workflow';
@@ -55,6 +56,7 @@ export const mastra = new Mastra({
     ingestPagesWorkflow,
     triageRequestWorkflow,
     reviewedTriageWorkflow,
+    migrateUserMemoryWorkflow,
   },
   classifiers: { triage: triageClassifier },
   // Registered so live and eval scores can be stored (mastra_scorers).
@@ -68,10 +70,10 @@ export const mastra = new Mastra({
   storage: new PostgresStoreVNext({
     id: 'mastra-storage',
     connectionString,
-    schemaName: 'mastra',
+    schemaName: MASTRA_SCHEMA,
     observability: {
       connectionString: observabilityConnectionString,
-      schemaName: 'mastra',
+      schemaName: MASTRA_SCHEMA,
     },
   }),
   // Docs search over MCP, at /api/mcp/docs/mcp (mcp/docs-server.ts).
@@ -95,7 +97,7 @@ export const mastra = new Mastra({
     [VECTOR_STORE_NAME]: new PgVector({
       id: 'pg-vector',
       connectionString,
-      schemaName: 'mastra',
+      schemaName: MASTRA_SCHEMA,
     }),
   },
   observability: new Observability({

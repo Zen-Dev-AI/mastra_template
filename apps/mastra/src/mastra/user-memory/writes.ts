@@ -52,18 +52,21 @@ export async function savePreferences(
     (change.removeTopics ?? []).map((topic) => topic.trim().toLowerCase()),
   );
   await updateUserMemory(context.store, context.userId, (memory) => {
-    const kept = memory.topics.filter(
-      (topic) =>
-        !remove.has(topic.name.toLowerCase()) &&
-        !addTopics.some((t) => t.toLowerCase() === topic.name.toLowerCase()),
+    const kept = memory.interests.filter(
+      ({ topic }) =>
+        !remove.has(topic.toLowerCase()) &&
+        !addTopics.some((t) => t.toLowerCase() === topic.toLowerCase()),
     );
-    const added = addTopics.map((name) => ({ name, classification }));
+    const added = addTopics.map((topic) => ({ topic, classification }));
     return {
       ...memory,
-      ...(change.answerLength && { answerLength: change.answerLength }),
-      ...(change.answerFormat && { answerFormat: change.answerFormat }),
+      preferences: {
+        ...memory.preferences,
+        ...(change.answerLength && { answerLength: change.answerLength }),
+        ...(change.answerFormat && { answerFormat: change.answerFormat }),
+      },
       // Newest last; the oldest drop off past the cap.
-      topics: [...kept, ...added].slice(-MAX_TOPICS),
+      interests: [...kept, ...added].slice(-MAX_TOPICS),
     } satisfies UserMemory;
   });
   return { saved: true };
@@ -88,7 +91,7 @@ export async function recordCorrection(
   const correction = {
     id: (context.newId ?? randomUUID)(),
     kind: input.kind,
-    text: statement,
+    statement,
     classification: classificationForWrite(context.role),
     recordedAt: (context.now?.() ?? new Date()).toISOString(),
   };
@@ -97,7 +100,7 @@ export async function recordCorrection(
     corrections: [
       // The same statement again replaces the old one instead of piling up.
       ...memory.corrections.filter(
-        (c) => c.text.toLowerCase() !== statement.toLowerCase(),
+        (c) => c.statement.toLowerCase() !== statement.toLowerCase(),
       ),
       correction,
     ].slice(-MAX_CORRECTIONS),

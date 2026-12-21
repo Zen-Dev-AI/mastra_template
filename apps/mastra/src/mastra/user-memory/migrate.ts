@@ -3,7 +3,36 @@ import {
   USER_MEMORY_SCHEMA_VERSION,
   type UserMemory,
   UserMemorySchema,
+  type UserMemoryV1,
+  UserMemoryV1Schema,
 } from './schema';
+
+/** v1 to v2: group the enum settings, rename the lists and their fields. */
+export function migrateV1ToV2(v1: UserMemoryV1): UserMemory {
+  return {
+    schemaVersion: 2,
+    preferences: {
+      ...(v1.answerLength && { answerLength: v1.answerLength }),
+      ...(v1.answerFormat && { answerFormat: v1.answerFormat }),
+    },
+    interests: v1.topics.map(({ name, classification }) => ({
+      topic: name,
+      classification,
+    })),
+    corrections: v1.corrections.map(({ text, ...rest }) => ({
+      ...rest,
+      statement: text,
+    })),
+  };
+}
+
+/**
+ * One step per old version: each parses its own schema and returns the
+ * current one. A future v3 adds a 2-to-3 step and makes step 1 chain into it.
+ */
+const MIGRATIONS: Record<number, (value: unknown) => UserMemory> = {
+  1: (value) => migrateV1ToV2(UserMemoryV1Schema.parse(value)),
+};
 
 /**
  * How a stored record was read:
@@ -58,7 +87,22 @@ export function readStoredUserMemory(
       : invalid(version, parsed.error.message);
   }
 
-  return invalid(version, `Unknown memory schema version: ${version}.`);
+  const migrate = version === null ? undefined : MIGRATIONS[version];
+  if (!migrate) {
+    return invalid(version, `Unknown memory schema version: ${version}.`);
+  }
+  try {
+    return {
+      memory: UserMemorySchema.parse(migrate(value)),
+      status: 'migrated',
+      storedVersion: version,
+    };
+  } catch (error) {
+    return invalid(
+      version,
+      error instanceof Error ? error.message : String(error),
+    );
+  }
 }
 
 function invalid(storedVersion: number | null, error: string): ReadUserMemory {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { MemoryWriteCheck } from './guard';
-import { MAX_CORRECTIONS } from './schema';
+import { emptyUserMemory, MAX_CORRECTIONS } from './schema';
 import { loadUserMemory, userMemoryResourceId } from './store';
 import { allowAll, inMemoryUserMemoryStore } from './test-fixtures';
 import {
@@ -46,9 +46,8 @@ describe('savePreferences', () => {
     const { memory, status } = await loadUserMemory(context.store, 'user-1');
     expect(status).toBe('current');
     expect(memory).toMatchObject({
-      answerLength: 'short',
-      answerFormat: 'bullets',
-      topics: [{ name: 'rag', classification: 'internal' }],
+      preferences: { answerLength: 'short', answerFormat: 'bullets' },
+      interests: [{ topic: 'rag', classification: 'internal' }],
     });
   });
 
@@ -63,9 +62,8 @@ describe('savePreferences', () => {
 
     const { memory } = await loadUserMemory(context.store, 'user-1');
     expect(memory).toMatchObject({
-      answerLength: 'short',
-      answerFormat: 'steps',
-      topics: [],
+      preferences: { answerLength: 'short', answerFormat: 'steps' },
+      interests: [],
     });
   });
 
@@ -103,7 +101,7 @@ describe('recordCorrection', () => {
       {
         id: '00000000-0000-4000-8000-000000000001',
         kind: 'style',
-        text: 'Shorter answers, please.',
+        statement: 'Shorter answers, please.',
         classification: 'confidential',
         recordedAt: '2026-12-01T10:00:00.000Z',
       },
@@ -125,9 +123,9 @@ describe('recordCorrection', () => {
 
     const { memory } = await loadUserMemory(context.store, 'user-1');
     expect(memory.corrections).toHaveLength(MAX_CORRECTIONS);
-    expect(memory.corrections.at(-1)?.text).toBe('rule 24');
+    expect(memory.corrections.at(-1)?.statement).toBe('rule 24');
     expect(
-      memory.corrections.filter((c) => /rule 24/i.test(c.text)),
+      memory.corrections.filter((c) => /rule 24/i.test(c.statement)),
     ).toHaveLength(1);
   });
 
@@ -172,9 +170,9 @@ describe('the store', () => {
 
     const coach = await memory.getResourceById({ resourceId: 'user-1' });
     expect(coach?.workingMemory).toBe('{"name":"Samira"}');
-    expect((await loadUserMemory(store, 'user-1')).memory.answerLength).toBe(
-      'short',
-    );
+    expect(
+      (await loadUserMemory(store, 'user-1')).memory.preferences.answerLength,
+    ).toBe('short');
   });
 
   it('forgets everything on request', async () => {
@@ -185,6 +183,6 @@ describe('the store', () => {
     );
     await forgetUserMemory(context);
     const { memory } = await loadUserMemory(context.store, 'user-1');
-    expect(memory).toEqual({ schemaVersion: 1, topics: [], corrections: [] });
+    expect(memory).toEqual(emptyUserMemory());
   });
 });

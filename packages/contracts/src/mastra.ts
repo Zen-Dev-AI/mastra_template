@@ -13,6 +13,7 @@ export const MastraWorkflowId = {
   ingestPages: 'ingestPagesWorkflow',
   triageRequest: 'triageRequestWorkflow',
   reviewedTriage: 'reviewedTriageWorkflow',
+  migrateUserMemory: 'migrateUserMemoryWorkflow',
 } as const;
 
 /** Agent ids served by the `/chat/:agentId` route. */
@@ -239,4 +240,31 @@ export const DocsAssistantRunReportSchema = z.object({
 });
 export type DocsAssistantRunReport = z.infer<
   typeof DocsAssistantRunReportSchema
+>;
+
+// migrate-user-memory (the docs assistant's per-user memory)
+
+export const MigrateUserMemoryInputSchema = z.object({
+  /** Count what would change without writing anything. */
+  dryRun: z.boolean().default(false),
+});
+export type MigrateUserMemoryInput = z.infer<
+  typeof MigrateUserMemoryInputSchema
+>;
+
+export const MigrateUserMemoryResultSchema = z.object({
+  /** The schema version every migrated record is now on. */
+  schemaVersion: z.number().int(),
+  dryRun: z.boolean(),
+  scanned: z.number().int(),
+  /** Records upgraded by this run (or that would be, in a dry run). */
+  migrated: z.number().int(),
+  /** Already on the current schema: left untouched. */
+  current: z.number().int(),
+  /** Unreadable records, left in place for a person to look at. */
+  invalid: z.number().int(),
+  invalidUserIds: z.array(z.string()),
+});
+export type MigrateUserMemoryResult = z.infer<
+  typeof MigrateUserMemoryResultSchema
 >;

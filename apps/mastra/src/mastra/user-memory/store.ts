@@ -3,6 +3,7 @@ import {
   readStoredUserMemory,
   type ReadUserMemory,
   serializeUserMemory,
+  type StoredMemoryStatus,
 } from './migrate';
 import type { UserMemory } from './schema';
 
@@ -98,4 +99,32 @@ export async function updateUserMemory(
     return serializeUserMemory(change(read.memory));
   });
   return { replacedInvalid };
+}
+
+/**
+ * Upgrades one user's stored record to the current schema, in place. Safe
+ * to run any number of times, and alongside live writes:
+ * - the upgrade is decided again inside the atomic update, so a record
+ *   another process already migrated is left as it is;
+ * - a current, empty or invalid record is never rewritten (an invalid one
+ *   stays for a person to inspect).
+ * Returns what the record was before this call.
+ */
+export async function migrateStoredUserMemory(
+  store: UserMemoryStore,
+  userId: string,
+): Promise<StoredMemoryStatus> {
+  const before = readStoredUserMemory(await store.read(userId));
+  if (before.status !== 'migrated') {
+    return before.status;
+  }
+  let status: StoredMemoryStatus = 'migrated';
+  await store.update(userId, (existing) => {
+    const read = readStoredUserMemory(existing);
+    status = read.status;
+    return read.status === 'migrated'
+      ? serializeUserMemory(read.memory)
+      : (existing ?? '');
+  });
+  return status;
 }

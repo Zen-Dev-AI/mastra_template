@@ -12,6 +12,7 @@ How the Mastra app is put together: the main pieces, the code that matters, and 
 - Evals.
 - Cost and latency metrics.
 - MCP.
+- Memory across runs, filtered by role.
 - A mock model for load testing.
 
 Around it are a general starter agent, a learning coach with memory, page-summary workflows, and a triage flow with a human in the loop.
@@ -20,12 +21,13 @@ Around it are a general starter agent, a learning coach with memory, page-summar
 apps/mastra/src/mastra/
 ├── index.ts      composition root: the one Mastra instance
 ├── agents/       agent · summarizer · learning-coach · docs-assistant · docs-baseline
-├── workflows/    page-summary · reviewed-page-summary · ingest-pages · triage-request · reviewed-triage
+├── workflows/    page-summary · reviewed-page-summary · ingest-pages · triage-request · reviewed-triage · migrate-user-memory
 ├── lib/          rag.ts (all RAG settings) · docs-search · access · triage policy · load-test-model · …
 ├── guardrails/   input/output processors for the docs assistant
 ├── evals/        scorers, golden dataset, *.eval.ts (real models, `pnpm eval`)
 ├── metrics/      outcome tagging, cost/latency report, GET /metrics/docs-assistant
 ├── mcp/          docs MCP server · vetted third-party fetch server
+├── user-memory/  the docs assistant's per-user memory: schema + migration, role policy, write guard
 └── tools/        schedule tools
 ```
 
@@ -53,6 +55,7 @@ export const mastra = new Mastra({
     ingestPagesWorkflow,
     triageRequestWorkflow,
     reviewedTriageWorkflow,
+    migrateUserMemoryWorkflow,
   },
   classifiers: { triage: triageClassifier }, // decision-model classifier
   scorers: docsAssistantScorers, // so live scores are stored
@@ -169,10 +172,12 @@ request (+ requestContext.role)
   │  requestContextSchema: unknown role → HTTP 400, no model call           §6
   ▼
 input processors: stopRepeatedToolFailure → capRunSpend →
-                  blockPromptInjection → redactPiiFromQuestion              §7
+                  blockPromptInjection → redactPiiFromQuestion →            §7
+                  RecallUserMemory (this role's items only)                 §4.1
+  ▼  every model call: HideHistoryAboveRole drops old turns above the role  §4.1
   ▼
 model = DOCS_MODEL_BY_ROLE[role]   (guest: Haiku, staff: Sonnet)            §6
-tools = guest: search · staff: search + list-pages                          §6
+tools = guest: search · staff: search + list-pages; all: memory tools      §6, §4.1
   ▼
 searchDocsTool: embed → pgvector (topic/section ∧ role filter) → rerank     §5
   ▼
@@ -212,6 +217,25 @@ export const docsAssistantAgent = new Agent({
   defaultOptions: { providerOptions: memorySafeAnthropicOptions, maxSteps: 10 },
 });
 ```
+
+### 4.1 Memory across runs ([details](./memory-across-runs.md))
+
+The docs assistant keeps each thread (Mastra message history) and a per-user record across threads: answer preferences, topics of interest and structured corrections, in `user-memory/`.
+
+```ts
+memory: new Memory({ options: {
+  messageHistory: { maxTokens: 32_000 },
+  workingMemory: { enabled: false },   // its injection can't see the role
+} }),
+tools: { ...docsTools, ...userMemoryTools }, // save-user-preferences · record-correction · forget-user-memory
+inputProcessors: [...docsAssistantInputGuards, new RecallUserMemory(), new HideHistoryAboveRole()],
+```
+
+- **Own row.** The record is stored in `mastra_resources` under `docs-assistant:<user>`, through Mastra's memory domain (`mergeResourceWorkingMemory`, atomic on Postgres). The plain user id is the learning coach's row; sharing it would mix the two.
+- **Guarded writes.** A regex screen, then the PII detector (block) and the injection detector, both failing closed. A rejected write stores nothing and the agent says so.
+- **Role on write and read.** Free text is tagged with the writer's highest clearance; recall shows only what the current role may see, so a downgraded user loses what they wrote at the old level. Earlier thread turns that retrieved pages above the role are dropped from the prompt.
+- **Corrections never beat sources.** A fact correction is recalled as an unverified claim: the agent searches again and says when the docs disagree.
+- **Versioned schema.** `schemaVersion` 2 (v1 was flat). `readStoredUserMemory()` upgrades any known version, purely and idempotently; records migrate in place on recall, on write, or in bulk with the `migrate-user-memory` workflow.
 
 ## 5. RAG ([details](./rag.md))
 
@@ -408,6 +432,7 @@ The other eval files:
 - `docs-baseline.eval.ts`: report only.
 - `governance.eval.ts`: a guest can't retrieve an internal page.
 - `mcp.eval.ts`: covers the MCP server.
+- `docs-memory.eval.ts`: memory across runs (a preference and a correction applied in a later thread, a correction the docs contradict, a role downgrade).
 
 ## 9. Metrics ([details](./observability.md))
 
@@ -621,5 +646,6 @@ The non-obvious problems found along the way, each with symptom, fix and cost, a
 
 **Possible next steps:**
 
-- Memory that depends on the role.
 - A metrics page in the web app.
+- Show users what the docs assistant remembers about them (a read-only view over `user-memory`, with a forget button).
+- Tag memory with the classification of the pages actually retrieved in the run, instead of the writer's highest clearance, so harmless items survive a downgrade.

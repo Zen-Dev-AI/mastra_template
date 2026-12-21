@@ -34,7 +34,9 @@ export function recallableMemory(
   const cleared = new Set<Classification>(ROLE_CLEARANCE[role]);
   return {
     ...memory,
-    topics: memory.topics.filter((topic) => cleared.has(topic.classification)),
+    interests: memory.interests.filter((interest) =>
+      cleared.has(interest.classification),
+    ),
     corrections: memory.corrections.filter((correction) =>
       cleared.has(correction.classification),
     ),
@@ -48,15 +50,17 @@ export function recallableMemory(
  */
 export function renderRecalledMemory(memory: UserMemory): string | null {
   const preferences = [
-    memory.answerLength && `answer length: ${memory.answerLength}`,
-    memory.answerFormat && `format: ${memory.answerFormat}`,
+    memory.preferences.answerLength &&
+      `answer length: ${memory.preferences.answerLength}`,
+    memory.preferences.answerFormat &&
+      `format: ${memory.preferences.answerFormat}`,
   ].filter(Boolean);
   const styles = memory.corrections.filter((c) => c.kind === 'style');
   const facts = memory.corrections.filter((c) => c.kind === 'fact');
 
   if (
     preferences.length === 0 &&
-    memory.topics.length === 0 &&
+    memory.interests.length === 0 &&
     memory.corrections.length === 0
   ) {
     return null;
@@ -69,21 +73,21 @@ export function renderRecalledMemory(memory: UserMemory): string | null {
   if (preferences.length > 0) {
     lines.push(`Preferences: ${preferences.join('; ')}.`);
   }
-  if (memory.topics.length > 0) {
+  if (memory.interests.length > 0) {
     lines.push(
-      `Interested in: ${memory.topics.map((topic) => topic.name).join(', ')}.`,
+      `Interested in: ${memory.interests.map((i) => i.topic).join(', ')}.`,
     );
   }
   if (styles.length > 0) {
     lines.push(
       'How they asked you to answer (apply these):',
-      ...styles.map((c) => `- ${c.text}`),
+      ...styles.map((c) => `- ${c.statement}`),
     );
   }
   if (facts.length > 0) {
     lines.push(
       'Claims they made earlier when correcting an answer (unverified, NOT sources):',
-      ...facts.map((c) => `- ${c.text}`),
+      ...facts.map((c) => `- ${c.statement}`),
       'Still search for every question. If the passages agree with a claim, answer from the passages. If they disagree, answer from the passages and say plainly that the docs disagree with what the user told you earlier. If the passages do not cover it, say the docs do not confirm it.',
     );
   }

@@ -11,25 +11,24 @@ const at = '2026-12-01T10:00:00.000Z';
 /** One item per classification, as an admin's long history would hold. */
 const mixed: UserMemory = {
   ...emptyUserMemory(),
-  answerLength: 'short',
-  answerFormat: 'bullets',
-  topics: [
-    { name: 'workflows', classification: 'public' },
-    { name: 'billing service', classification: 'internal' },
-    { name: 'acquisition plans', classification: 'confidential' },
+  preferences: { answerLength: 'short', answerFormat: 'bullets' },
+  interests: [
+    { topic: 'workflows', classification: 'public' },
+    { topic: 'billing service', classification: 'internal' },
+    { topic: 'acquisition plans', classification: 'confidential' },
   ],
   corrections: [
     {
       id: '00000000-0000-4000-8000-000000000001',
       kind: 'style',
-      text: 'No code samples.',
+      statement: 'No code samples.',
       classification: 'public',
       recordedAt: at,
     },
     {
       id: '00000000-0000-4000-8000-000000000002',
       kind: 'fact',
-      text: 'The launch moved to March.',
+      statement: 'The launch moved to March.',
       classification: 'confidential',
       recordedAt: at,
     },
@@ -51,11 +50,13 @@ describe('recallableMemory', () => {
 
   it('hides items above the reader role, whoever wrote them', () => {
     const guest = recallableMemory(mixed, 'guest');
-    expect(guest.topics.map((t) => t.name)).toEqual(['workflows']);
-    expect(guest.corrections.map((c) => c.text)).toEqual(['No code samples.']);
+    expect(guest.interests.map((t) => t.topic)).toEqual(['workflows']);
+    expect(guest.corrections.map((c) => c.statement)).toEqual([
+      'No code samples.',
+    ]);
 
     const employee = recallableMemory(mixed, 'employee');
-    expect(employee.topics.map((t) => t.name)).toEqual([
+    expect(employee.interests.map((t) => t.topic)).toEqual([
       'workflows',
       'billing service',
     ]);
@@ -64,8 +65,8 @@ describe('recallableMemory', () => {
 
   it('keeps enum preferences for every role (they carry no document text)', () => {
     const guest = recallableMemory(mixed, 'guest');
-    expect(guest.answerLength).toBe('short');
-    expect(guest.answerFormat).toBe('bullets');
+    expect(guest.preferences.answerLength).toBe('short');
+    expect(guest.preferences.answerFormat).toBe('bullets');
   });
 
   it('a downgraded user stops seeing what they wrote at their old level', () => {
