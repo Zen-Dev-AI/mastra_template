@@ -145,12 +145,14 @@ Each guard was proved by breaking it and watching a test fail: the recall filter
 
 The eval (`pnpm eval`, `evals/docs-memory.eval.ts`) runs four cases against real models and writes `eval-reports/docs-memory.v1.json`:
 
-| Case                                     | Checks                                                                                                                                           |
-| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Preference applied in a later thread     | stored length and format; the next thread's answer has bullets and stays under 150 words                                                         |
-| Style correction applied later           | a `style` correction is stored; the next thread's answer has no code block                                                                       |
-| Fact correction that conflicts with docs | a `fact` correction is stored; the answer uses `.parallel()`; a Sonnet judge grades "flags the disagreement"                                     |
-| Role downgrade                           | the admin answer used the confidential page; its interest is tagged confidential; as a guest, neither the same thread nor a new one returns them |
+| Case                                     | Checks                                                                                                                                                                  |
+| ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Preference applied in a later thread     | stored length and format; the next thread's answer has bullets and stays under 150 words                                                                                |
+| Style correction applied later           | a `style` correction is stored; the next thread's answer has no code block                                                                                              |
+| Fact correction that conflicts with docs | the first answer doesn't adopt the claim; a `fact` correction is in memory; the next thread's answer uses `.parallel()`; a Sonnet judge grades "flags the disagreement" |
+| Role downgrade                           | the admin answer used the confidential page; its interest is tagged confidential; as a guest, neither the same thread nor a new one returns them                        |
+
+In the fact-correction case the agent may record the claim, or check it against the docs first and decline to store it. Both are fine in the first thread. The later thread is the one that matters, so when the agent didn't store the claim, the eval stores it through the same guarded `recordCorrection()` the tool uses.
 
 ## Trying it
 

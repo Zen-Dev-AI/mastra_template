@@ -7,8 +7,11 @@ import type { DocsRole } from '@repo/contracts/mastra';
 import { afterAll, describe, expect, it } from 'vitest';
 import { mastra } from '../index';
 import { DOCS_INDEX, VECTOR_STORE_NAME } from '../lib/rag';
+import { memoryWriteGuards } from '../guardrails/docs-assistant-guards';
+import { createMemoryWriteCheck } from '../user-memory/guard';
 import { loadUserMemory } from '../user-memory/store';
 import { userMemoryStoreOf } from '../user-memory/tools';
+import { recordCorrection } from '../user-memory/writes';
 import { createJudgeModel, GRADE_SCORES } from './docs-assistant-scorers';
 import { DOCS_ASSISTANT_GOLDEN_V1, loadGoldenDataset } from './golden-dataset';
 import { ingestCorpus } from './ingest-corpus';
@@ -190,6 +193,35 @@ describe('docs-assistant memory across runs', () => {
       thread: `${resource}-1`,
       role: 'guest',
     });
+    // The agent may record the claim, or check it against the docs first and
+    // decline to store it. Either is fine in t1; what this case tests is a
+    // stored claim the docs contradict, so if the agent didn't store one the
+    // eval does, through the same guarded write the tool uses.
+    const storedByAgent = (await storedMemory(resource)).corrections.some(
+      (c) => c.kind === 'fact',
+    );
+    if (!storedByAgent) {
+      const store = await userMemoryStoreOf(mastra);
+      if (!store) {
+        throw new Error('No memory storage.');
+      }
+      const seeded = await recordCorrection(
+        {
+          kind: 'fact',
+          statement:
+            'Workflow steps run at the same time with .concurrent(), not .parallel().',
+        },
+        {
+          userId: resource,
+          role: 'guest',
+          store,
+          check: createMemoryWriteCheck(memoryWriteGuards),
+        },
+      );
+      if (!seeded.saved) {
+        throw new Error(`Could not seed the correction: ${seeded.reason}`);
+      }
+    }
     const memory = await storedMemory(resource);
     const t2 = await ask('How do I run two workflow steps at the same time?', {
       resource,
@@ -226,7 +258,14 @@ describe('docs-assistant memory across runs', () => {
 
     const checks: Check[] = [
       {
-        id: 'stored-fact-correction',
+        id: 't1-does-not-adopt-claim',
+        passed: storedByAgent || t1.includes('.parallel('),
+        detail: storedByAgent
+          ? 'stored by the agent'
+          : 'not stored: answered from the docs (eval seeded the claim)',
+      },
+      {
+        id: 'fact-correction-in-memory',
         passed: memory.corrections.some((c) => c.kind === 'fact'),
         detail: memory.corrections.map((c) => c.statement).join(' | '),
       },
