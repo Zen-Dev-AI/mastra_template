@@ -28,12 +28,13 @@ A client that only appends to the history never notices this. A client that **re
 
 Mastra memory works by changing what the model sees on each request, which is exactly what the check forbids:
 
-| Memory feature                                                 | What it changes                                                                                                              | Agents           |
-| -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- | ---------------- |
-| Working memory                                                 | Injects the profile into the **system prompt** and rewrites it after each update; hides its `updateWorkingMemory` tool calls | `learning-coach` |
-| Observational memory                                           | Replaces old messages with compressed observations                                                                           | `agent`          |
-| `ToolCallFilter` ([memory processors](./memory-processors.md)) | Removes old `web_fetch` / `web_search` results                                                                               | `agent`          |
-| `TokenLimiterProcessor`                                        | Drops the oldest messages once the prompt is over budget                                                                     | `agent`          |
+| Memory feature                                                                             | What it changes                                                                                                              | Agents           |
+| ------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------- | ---------------- |
+| Working memory                                                                             | Injects the profile into the **system prompt** and rewrites it after each update; hides its `updateWorkingMemory` tool calls | `learning-coach` |
+| Observational memory                                                                       | Replaces old messages with compressed observations                                                                           | `agent`          |
+| `ToolCallFilter` ([memory processors](./memory-processors.md))                             | Removes old `web_fetch` / `web_search` results                                                                               | `agent`          |
+| `TokenLimiterProcessor`                                                                    | Drops the oldest messages once the prompt is over budget                                                                     | `agent`          |
+| `RecallUserMemory`, `HideHistoryAboveRole` ([memory across runs](./memory-across-runs.md)) | Adds the user's memory to the system prompt; drops earlier turns above the caller's role                                     | `docs-assistant` |
 
 So on turn 2, the thinking block from turn 1 comes back with a different system prompt or different earlier messages in front of it.
 
@@ -64,8 +65,8 @@ For this project that trade is fine. Memory exists to carry the **facts** of a c
 
 ## When you need it
 
-- **Any Claude agent with Mastra memory, or with processors that rewrite earlier turns:** required. Today that's `agent` and `learning-coach`.
-- **Agents without memory** (`docs-assistant`, `docs-baseline`): their history is never rewritten between requests, so they don't strictly need it. They use it anyway so every Claude agent behaves the same, and so adding memory or a history-rewriting processor later can't bring the 400 back.
+- **Any Claude agent with Mastra memory, or with processors that rewrite earlier turns:** required. Today that's `agent`, `learning-coach` and `docs-assistant`.
+- **Agents without memory** (`docs-baseline`): its history is never rewritten between requests, so it doesn't strictly need it. It uses it anyway so every Claude agent behaves the same, and so adding memory or a history-rewriting processor later can't bring the 400 back.
 - **New Claude agents:** pass `memorySafeAnthropicOptions` in `defaultOptions.providerOptions`. If an agent needs other Anthropic options too, merge them into this object; don't replace it.
 
 ## The real fix, if reasoning across turns ever matters

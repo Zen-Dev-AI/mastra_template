@@ -1,4 +1,5 @@
 import { MastraClient } from '@mastra/client-js';
+import ky from 'ky';
 import { mastraUrl } from '~/lib/config';
 
 /**
@@ -10,3 +11,10 @@ export const mastraClient = new MastraClient({
   baseUrl: mastraUrl,
   retries: 0,
 });
+
+/**
+ * Plain HTTP to the Mastra server, for the custom routes it registers
+ * (`server.apiRoutes`, e.g. GET /metrics/docs-assistant), which the client
+ * SDK doesn't cover. Same retry policy as the SDK.
+ */
+export const mastraHttp = ky.create({ prefixUrl: mastraUrl, retry: 0 });

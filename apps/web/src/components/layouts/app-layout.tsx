@@ -28,6 +28,12 @@ export function AppLayout({ children }: { children: ReactNode }) {
           <Link to="/triage" {...navLinkProps}>
             Triage
           </Link>
+          <Link to="/generative-ui" {...navLinkProps}>
+            Generative UI
+          </Link>
+          <Link to="/metrics" {...navLinkProps}>
+            Metrics
+          </Link>
         </nav>
       </header>
       <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-10">

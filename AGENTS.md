@@ -17,7 +17,7 @@ Guidelines for coding agents and contributors working in this monorepo.
 1. **ESM everywhere:** All workspaces use `"type": "module"`.
 2. **`.js` extensions in `NodeNext`:** Always use `.js` extensions on relative imports in `packages/contracts`, `packages/db`, `apps/api`, and `apps/e2e`. `apps/mastra` uses `Bundler` resolution (the `mastra` CLI bundles it), so its relative imports have no extension.
 3. **Dependency boundaries:**
-   - `apps/web` MUST ONLY import `@repo/contracts` from the workspace — never `@repo/db`, `@repo/mastra` or server-only packages. It talks to Mastra through the browser clients `@mastra/client-js` and AI SDK UI (`ai`, `@ai-sdk/react`).
+   - `apps/web` MUST ONLY import `@repo/contracts` from the workspace — never `@repo/db`, `@repo/mastra` or server-only packages. It talks to Mastra through the browser clients `@mastra/client-js`, AI SDK UI (`ai`, `@ai-sdk/react`) and, for the Generative UI page, AG-UI (`@ag-ui/client`).
    - `packages/contracts` MUST NOT import Drizzle, NestJS, or React.
    - `apps/mastra` MUST NOT write to the `public` schema: Mastra owns the `mastra` schema, Drizzle owns `public`.
 4. **Contract-first validation:**

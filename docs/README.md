@@ -12,6 +12,8 @@ Welcome to the documentation for **base_starter**, a production-ready TypeScript
 - [RAG](./rag.md) — How the docs assistant's search works: chunk metadata, hybrid (filtered) vector search, the reranker, and where the settings live.
 - [Governance](./governance.md): classification on ingest (public, internal, confidential) and role filters enforced in the vector query.
 - [Dynamic agents](./dynamic-agents.md): the docs assistant's model and tools follow the caller's role.
+- [Memory across runs](./memory-across-runs.md): the docs assistant's per-user preferences and corrections, filtered by role, with a versioned schema and in-place migration.
+- [Generative UI](./generative-ui.md): the docs assistant's component catalog (OpenUI over AG-UI), validated with Zod and shown as text when invalid; compared with A2UI.
 - [Memory processors](./memory-processors.md): how the chat agent drops old web results and caps its prompt, and what that does to prompt caching.
 - [MCP](./mcp.md): docs search served as an MCP server, and the vetted wrapper around the third-party fetch server.
 - [Technical overview](./technical-overview.md): how `apps/mastra` is put together, with the key code for each feature. Start here.

@@ -2,15 +2,16 @@
 
 Things in `apps/mastra` that were not obvious from the docs and only showed up by running the code. Each one has the problem, how it showed up, the fix, and what the fix costs. The topic pages linked from each section have the details.
 
-| #   | Lesson                                                                                                                       | Fixed in                              |
-| --- | ---------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- |
-| 1   | [Mastra memory breaks Claude's thinking blocks](#1-mastra-memory-breaks-claudes-thinking-blocks)                             | `lib/anthropic-options.ts`            |
-| 2   | [Installing `@mastra/mcp` exposes everything at `/api/mcp`](#2-installing-mastramcp-exposes-everything-at-apimcp)            | `index.ts`                            |
-| 3   | [Model-backed guards fail open by default](#3-model-backed-guards-fail-open-by-default)                                      | `guardrails/docs-assistant-guards.ts` |
-| 4   | [A guard outage is not a safety event](#4-a-guard-outage-is-not-a-safety-event)                                              | `metrics/run-outcome.ts`              |
-| 5   | [`mastra dev` runs with `NODE_ENV=production`](#5-mastra-dev-runs-with-node_envproduction)                                   | `lib/load-test-model.ts`              |
-| 6   | [Parse model replies with structured output, never from text](#6-parse-model-replies-with-structured-output-never-from-text) | `lib/relevance-scorer.ts`             |
-| 7   | [`uvx pkg==version` breaks on Windows](#7-uvx-pkgversion-breaks-on-windows)                                                  | `mcp/vetted-fetch.ts`                 |
+| #   | Lesson                                                                                                                         | Fixed in                              |
+| --- | ------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------- |
+| 1   | [Mastra memory breaks Claude's thinking blocks](#1-mastra-memory-breaks-claudes-thinking-blocks)                               | `lib/anthropic-options.ts`            |
+| 2   | [Installing `@mastra/mcp` exposes everything at `/api/mcp`](#2-installing-mastramcp-exposes-everything-at-apimcp)              | `index.ts`                            |
+| 3   | [Model-backed guards fail open by default](#3-model-backed-guards-fail-open-by-default)                                        | `guardrails/docs-assistant-guards.ts` |
+| 4   | [A guard outage is not a safety event](#4-a-guard-outage-is-not-a-safety-event)                                                | `metrics/run-outcome.ts`              |
+| 5   | [`mastra dev` runs with `NODE_ENV=production`](#5-mastra-dev-runs-with-node_envproduction)                                     | `lib/load-test-model.ts`              |
+| 6   | [Parse model replies with structured output, never from text](#6-parse-model-replies-with-structured-output-never-from-text)   | `lib/relevance-scorer.ts`             |
+| 7   | [`uvx pkg==version` breaks on Windows](#7-uvx-pkgversion-breaks-on-windows)                                                    | `mcp/vetted-fetch.ts`                 |
+| 8   | [Resource working memory is one row per user, for every agent](#8-resource-working-memory-is-one-row-per-user-for-every-agent) | `user-memory/store.ts`                |
 
 ## 1. Mastra memory breaks Claude's thinking blocks
 
@@ -168,3 +169,15 @@ export const FETCH_SERVER_PACKAGE = 'mcp-server-fetch@2026.11.27';
 - Prefer arguments without shell-special characters (`=`, `&`, `^`, `%`, quotes) when a process is started via a shell on Windows.
 
 See [MCP](./mcp.md).
+
+## 8. Resource working memory is one row per user, for every agent
+
+**Problem:** the plan was to give the docs assistant resource-scoped working memory, like the learning coach. Mastra stores resource working memory in `mastra_resources`, keyed by resource id only. Nothing in the key says which agent wrote it.
+
+**Why it matters:** the web app sends the same browser user id as the resource to every agent. Two agents with resource-scoped working memory would read and overwrite one record: the coach's learner profile and the docs assistant's preferences would land in the same JSON, each agent would see the other's data, and each schema would reject the other's fields.
+
+**Fix:** the docs assistant's record is stored under its own resource id, `docs-assistant:<user>` ([store.ts](../apps/mastra/src/mastra/user-memory/store.ts)), and read and written by its own code rather than by Mastra's working-memory injection, which also can't filter by the request's role. A unit test checks that writing it leaves the coach's row untouched.
+
+**Cost:** the record no longer appears as the user's working memory in Studio's agent view, and the code that reads and writes it is this project's to maintain.
+
+**General rule:** when two agents share a resource id, they share its working memory. Namespace the resource, or keep one agent's memory out of working memory. See [Memory across runs](./memory-across-runs.md).

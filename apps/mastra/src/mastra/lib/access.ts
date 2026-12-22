@@ -19,12 +19,19 @@ export const DEFAULT_ROLE: DocsRole = 'guest';
 export const ROLE_CONTEXT_KEY = 'role';
 
 /**
+ * Request-context key set by the AG-UI route: `openui` lets the docs
+ * assistant answer with catalog components (docs/generative-ui.md).
+ */
+export const UI_CONTEXT_KEY = 'ui';
+
+/**
  * The request context the docs tools accept. Mastra validates it before
  * the tool runs, so an unknown role fails the call instead of being
  * guessed at.
  */
 export const DocsRequestContextSchema = z.object({
   [ROLE_CONTEXT_KEY]: DocsRoleSchema.optional(),
+  [UI_CONTEXT_KEY]: z.literal('openui').optional(),
 });
 
 /** The role a request context grants (missing means DEFAULT_ROLE). */

@@ -125,3 +125,19 @@ export const docsAssistantOutputGuards = [
   blockInjectedPassages,
   redactPiiFromAnswer,
 ];
+
+/**
+ * Checks text before it is stored in a user's memory (user-memory/guard.ts
+ * runs a regex screen first). The same detectors as the question's, set to
+ * block rather than redact: a half-redacted memory item is useless, and
+ * anything flagged is simply not stored. Both fail closed.
+ */
+export const memoryPiiBlocking: PIIDetectorOptions = {
+  ...piiRedaction,
+  strategy: 'block',
+};
+
+export const memoryWriteGuards = [
+  new PIIDetector(memoryPiiBlocking),
+  blockPromptInjection,
+];

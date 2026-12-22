@@ -12,6 +12,8 @@ import { Route as rootRouteImport } from './../pages/__root'
 import { Route as homeIndexRouteImport } from './../pages/(home)/index'
 import { Route as ChatIndexRouteImport } from './../pages/chat/index'
 import { Route as DocsIndexRouteImport } from './../pages/docs/index'
+import { Route as GenerativeUiIndexRouteImport } from './../pages/generative-ui/index'
+import { Route as MetricsIndexRouteImport } from './../pages/metrics/index'
 import { Route as SummariesIndexRouteImport } from './../pages/summaries/index'
 import { Route as TriageIndexRouteImport } from './../pages/triage/index'
 
@@ -30,6 +32,16 @@ const DocsIndexRoute = DocsIndexRouteImport.update({
   path: '/docs/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const GenerativeUiIndexRoute = GenerativeUiIndexRouteImport.update({
+  id: '/generative-ui/',
+  path: '/generative-ui/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MetricsIndexRoute = MetricsIndexRouteImport.update({
+  id: '/metrics/',
+  path: '/metrics/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SummariesIndexRoute = SummariesIndexRouteImport.update({
   id: '/summaries/',
   path: '/summaries/',
@@ -45,6 +57,8 @@ export interface FileRoutesByFullPath {
   '/': typeof homeIndexRoute
   '/chat/': typeof ChatIndexRoute
   '/docs/': typeof DocsIndexRoute
+  '/generative-ui/': typeof GenerativeUiIndexRoute
+  '/metrics/': typeof MetricsIndexRoute
   '/summaries/': typeof SummariesIndexRoute
   '/triage/': typeof TriageIndexRoute
 }
@@ -52,6 +66,8 @@ export interface FileRoutesByTo {
   '/': typeof homeIndexRoute
   '/chat': typeof ChatIndexRoute
   '/docs': typeof DocsIndexRoute
+  '/generative-ui': typeof GenerativeUiIndexRoute
+  '/metrics': typeof MetricsIndexRoute
   '/summaries': typeof SummariesIndexRoute
   '/triage': typeof TriageIndexRoute
 }
@@ -60,21 +76,47 @@ export interface FileRoutesById {
   '/(home)/': typeof homeIndexRoute
   '/chat/': typeof ChatIndexRoute
   '/docs/': typeof DocsIndexRoute
+  '/generative-ui/': typeof GenerativeUiIndexRoute
+  '/metrics/': typeof MetricsIndexRoute
   '/summaries/': typeof SummariesIndexRoute
   '/triage/': typeof TriageIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/chat/' | '/docs/' | '/summaries/' | '/triage/'
+  fullPaths:
+    | '/'
+    | '/chat/'
+    | '/docs/'
+    | '/generative-ui/'
+    | '/metrics/'
+    | '/summaries/'
+    | '/triage/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/chat' | '/docs' | '/summaries' | '/triage'
-  id: '__root__' | '/(home)/' | '/chat/' | '/docs/' | '/summaries/' | '/triage/'
+  to:
+    | '/'
+    | '/chat'
+    | '/docs'
+    | '/generative-ui'
+    | '/metrics'
+    | '/summaries'
+    | '/triage'
+  id:
+    | '__root__'
+    | '/(home)/'
+    | '/chat/'
+    | '/docs/'
+    | '/generative-ui/'
+    | '/metrics/'
+    | '/summaries/'
+    | '/triage/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   homeIndexRoute: typeof homeIndexRoute
   ChatIndexRoute: typeof ChatIndexRoute
   DocsIndexRoute: typeof DocsIndexRoute
+  GenerativeUiIndexRoute: typeof GenerativeUiIndexRoute
+  MetricsIndexRoute: typeof MetricsIndexRoute
   SummariesIndexRoute: typeof SummariesIndexRoute
   TriageIndexRoute: typeof TriageIndexRoute
 }
@@ -102,6 +144,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DocsIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/generative-ui/': {
+      id: '/generative-ui/'
+      path: '/generative-ui'
+      fullPath: '/generative-ui/'
+      preLoaderRoute: typeof GenerativeUiIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/metrics/': {
+      id: '/metrics/'
+      path: '/metrics'
+      fullPath: '/metrics/'
+      preLoaderRoute: typeof MetricsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/summaries/': {
       id: '/summaries/'
       path: '/summaries'
@@ -123,6 +179,8 @@ const rootRouteChildren: RootRouteChildren = {
   homeIndexRoute: homeIndexRoute,
   ChatIndexRoute: ChatIndexRoute,
   DocsIndexRoute: DocsIndexRoute,
+  GenerativeUiIndexRoute: GenerativeUiIndexRoute,
+  MetricsIndexRoute: MetricsIndexRoute,
   SummariesIndexRoute: SummariesIndexRoute,
   TriageIndexRoute: TriageIndexRoute,
 }

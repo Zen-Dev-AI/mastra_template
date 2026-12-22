@@ -10,6 +10,9 @@ import { MDocument } from '@mastra/rag';
 /** Registry key of the PgVector store on the Mastra instance. */
 export const VECTOR_STORE_NAME = 'pgVector';
 
+/** The Postgres schema Mastra owns (storage, memory and vectors). */
+export const MASTRA_SCHEMA = 'mastra';
+
 /** pgvector table holding the page chunks. */
 export const DOCS_INDEX = 'docs_chunks';
 

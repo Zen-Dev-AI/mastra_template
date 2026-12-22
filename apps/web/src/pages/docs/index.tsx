@@ -22,8 +22,9 @@ function DocsPage() {
 
       <div className="flex flex-col gap-4">
         <h2 className="text-lg font-semibold">Ask the docs</h2>
-        {/* The docs assistant has no memory: each request carries the whole
-            conversation, which lives only in this page. */}
+        {/* Sent without a memory resource, so this chat is stateless (the
+            conversation lives only in this page) and nothing is remembered
+            about the user. The Chat page's Docs Assistant tab uses memory. */}
         <ChatConversation
           agentId="docs-assistant"
           memory={null}
