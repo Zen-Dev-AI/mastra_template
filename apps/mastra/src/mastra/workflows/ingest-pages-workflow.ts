@@ -5,6 +5,7 @@ import {
   IngestPagesResultSchema,
 } from '@repo/contracts/mastra';
 import { z } from 'zod';
+import { classificationFor } from '../lib/docs-pages';
 import {
   chunkPage,
   DOCS_INDEX,
@@ -29,7 +30,7 @@ export const indexPages = createStep({
     const { inputData, mastra } = params;
     // The classification applies to the whole request; the pages arrive
     // here from the foreach, so it is read from the workflow input.
-    const { classification } = IngestPagesInputSchema.parse(
+    const { classification: requested } = IngestPagesInputSchema.parse(
       params.getInitData(),
     );
     const vectorStore = mastra.getVector(VECTOR_STORE_NAME);
@@ -53,6 +54,11 @@ export const indexPages = createStep({
 
     const pages = [];
     for (const page of inputData) {
+      const classification = await classificationFor(
+        vectorStore,
+        page.url,
+        requested,
+      );
       const chunks = await chunkPage({ ...page, classification });
       const embeddings = await embedTexts(chunks.map((chunk) => chunk.text));
 

@@ -1,4 +1,8 @@
 import type { QueryResult } from '@mastra/core/vector';
+import {
+  type Classification,
+  ClassificationSchema,
+} from '@repo/contracts/mastra';
 import type { DocsFilter, DocsSearchDeps } from './docs-search';
 import { DOCS_INDEX } from './rag';
 
@@ -13,6 +17,9 @@ export interface IndexedPage {
   classification: string | null;
   chunks: number;
 }
+
+/** What a page is classified as when nobody says otherwise. */
+export const DEFAULT_CLASSIFICATION: Classification = 'public';
 
 /** One entry per page, from its chunks, sorted by URL. */
 export function summarizePages(chunks: QueryResult[]): IndexedPage[] {
@@ -54,4 +61,30 @@ export async function listDocsPages(
     topK: PAGE_LIST_CHUNK_LIMIT,
   });
   return summarizePages(chunks);
+}
+
+/**
+ * The classification to store a page with. An explicit one wins. Otherwise a
+ * page already in the index keeps the one it has, so adding an internal page
+ * again to refresh its text can't make it public. If its chunks disagree, the
+ * most restricted one wins.
+ */
+export async function classificationFor(
+  vectorStore: DocsSearchDeps['vectorStore'],
+  url: string,
+  requested?: Classification,
+): Promise<Classification> {
+  if (requested) {
+    return requested;
+  }
+  const chunks = await vectorStore.query({
+    indexName: DOCS_INDEX,
+    filter: { url },
+    topK: PAGE_LIST_CHUNK_LIMIT,
+  });
+  const stored = new Set(chunks.map((chunk) => chunk.metadata?.classification));
+  return (
+    ClassificationSchema.options.filter((level) => stored.has(level)).at(-1) ??
+    DEFAULT_CLASSIFICATION
+  );
 }

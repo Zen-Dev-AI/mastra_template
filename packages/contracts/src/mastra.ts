@@ -90,7 +90,8 @@ export type ReviewOutcome = z.infer<typeof ReviewOutcomeSchema>;
 
 /**
  * How sensitive an ingested page is. Stored on every chunk; a request only
- * retrieves chunks its role is cleared for.
+ * retrieves chunks its role is cleared for. Ordered from least to most
+ * restricted.
  */
 export const ClassificationSchema = z.enum([
   'public',
@@ -104,9 +105,15 @@ export const DocsRoleSchema = z.enum(['guest', 'employee', 'admin']);
 export type DocsRole = z.infer<typeof DocsRoleSchema>;
 
 export const IngestPagesInputSchema = z.object({
-  urls: z.array(HttpUrlSchema).min(1).max(20),
-  /** Applies to every page in the request. Public docs are the default. */
-  classification: ClassificationSchema.default('public'),
+  urls: z
+    .array(HttpUrlSchema)
+    .min(1, 'Add at least one URL.')
+    .max(20, 'Add at most 20 URLs at a time.'),
+  /**
+   * Applies to every page in the request. Left out, a page already in the
+   * index keeps its classification and a new one is public.
+   */
+  classification: ClassificationSchema.optional(),
 });
 export type IngestPagesInput = z.infer<typeof IngestPagesInputSchema>;
 

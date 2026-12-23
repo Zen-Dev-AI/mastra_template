@@ -12,17 +12,33 @@ import { Card, CardContent } from '~/components/ui/card';
 import { Label } from '~/components/ui/label';
 import { Textarea } from '~/components/ui/textarea';
 
-/** One URL per line, validated with the workflow's own input contract. */
+const urlsSchema = IngestPagesInputSchema.shape.urls;
+
+/**
+ * One URL per line, checked with the workflow's own input contract. Every
+ * problem is reported on `urls` itself: the contract reports a bad URL at
+ * `urls[0]`, which is no field of this form, so TanStack Form would neither
+ * show that error nor clear it, and would refuse every later submit.
+ */
 const FormSchema = z.object({
-  urls: z
-    .string()
-    .transform((text) =>
-      text
-        .split(/\s+/)
-        .map((url) => url.trim())
-        .filter(Boolean),
-    )
-    .pipe(IngestPagesInputSchema.shape.urls),
+  urls: z.string().transform((text, ctx) => {
+    const entries = text.split(/\s+/).filter(Boolean);
+    const parsed = urlsSchema.safeParse(entries);
+    if (parsed.success) {
+      return parsed.data;
+    }
+    for (const issue of parsed.error.issues) {
+      const index = issue.path[0];
+      ctx.addIssue({
+        code: 'custom',
+        message:
+          typeof index === 'number'
+            ? `“${entries[index]}” isn’t a full URL (it should start with https://).`
+            : issue.message,
+      });
+    }
+    return z.NEVER;
+  }),
 });
 
 /** Runs the ingest-pages workflow: fetch, chunk, embed and store each URL. */

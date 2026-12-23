@@ -326,7 +326,7 @@ await vectorStore.upsert({
 
 - **Reuse:** it uses page-summary's `fetchPage` step, including its retries.
 - **HNSW index:** chosen over IVFFlat because it keeps recall high on a small, growing table.
-- **Classification:** it is read with `params.getInitData()`, because `foreach` passes each step one page.
+- **Classification:** it is read with `params.getInitData()`, because `foreach` passes each step one page. Without one, a page already in the index keeps its own and a new page is `public`.
 
 ### 5.3 Search: [docs-search.ts](../apps/mastra/src/mastra/lib/docs-search.ts)
 
