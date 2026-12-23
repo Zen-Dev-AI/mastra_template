@@ -10,14 +10,14 @@ A Mastra agent's `model`, `tools`, `instructions` and `memory` can each be a fun
 
 - **Model:** guests are anonymous public traffic, so they get the small, fast model. Staff get the stronger one. The map is `DOCS_MODEL_BY_ROLE` in `apps/mastra/src/mastra/lib/docs-assistant-profile.ts`.
 - **Tools:** `list-docs-pages` lists the index's pages (URL, title, topic, section, classification), so staff can ask "what do the docs cover?". Guests don't get it, so the inventory of the index isn't public. It runs a metadata-only pgvector query with the same role filter as search, so it never lists a page the caller can't search.
-- **Memory:** unchanged. The docs assistant has no memory. Per-role memory would be the next step: for example, no stored threads for anonymous guests.
+- **Memory:** the same setup for every role, so it isn't a function of the request context here. Every role also gets the three memory tools (`save-user-preferences`, `record-correction` and `forget-user-memory`). What a user has saved is filtered by role when it's read. See [Memory across runs](./memory-across-runs.md).
 
 ```ts
 model: ({ requestContext }) => DOCS_MODEL_BY_ROLE[roleFrom(requestContext)],
 tools: ({ requestContext }): ToolsInput =>
   canListPages(roleFrom(requestContext))
-    ? { searchDocsTool, listDocsPagesTool }
-    : { searchDocsTool },
+    ? { searchDocsTool, listDocsPagesTool, ...userMemoryTools }
+    : { searchDocsTool, ...userMemoryTools },
 ```
 
 ## Things to know

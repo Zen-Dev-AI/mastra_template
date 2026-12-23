@@ -13,9 +13,12 @@ import { ToolCall } from './tool-call';
 export function ChatMessage({
   message,
   isStreaming = false,
+  onApproval,
 }: {
   message: UIMessage;
   isStreaming?: boolean;
+  /** Answers a tool call that waits for approval. Left out when it's too late. */
+  onApproval?: (approvalId: string, approved: boolean) => void;
 }) {
   const isUser = message.role === 'user';
 
@@ -45,7 +48,7 @@ export function ChatMessage({
           );
         }
         if (isToolUIPart(part)) {
-          return <ToolCall key={key} part={part} />;
+          return <ToolCall key={key} part={part} onApproval={onApproval} />;
         }
         if (part.type === 'data-tripwire') {
           const tripwire = GuardrailTripwireSchema.safeParse(part.data);

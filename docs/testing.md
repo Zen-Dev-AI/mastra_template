@@ -67,15 +67,17 @@ Needs Postgres (`docker compose up -d`, migrated) and `ANTHROPIC_API_KEY` in `ap
 pnpm eval
 ```
 
-It runs five eval files, one at a time (each one re-ingests the corpus):
+It runs seven eval files, one at a time:
 
-| File                     | What it checks                                                                                                                                                                            | Fails when                                               |
-| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
-| `docs-assistant.eval.ts` | The agent's answers, with the gates and judges above.                                                                                                                                     | the verdict isn't `passed`                               |
-| `retrieval.eval.ts`      | Search alone, no agent: is each covered question's expected page in the top 5? Vector-only and reranked, side by side (hit rate and MRR).                                                 | reranked hit rate < `RETRIEVAL_HIT_RATE_THRESHOLD` (0.8) |
-| `docs-baseline.eval.ts`  | The no-RAG baseline (`docs-baseline` agent: same model, no search tool) on the same questions and judges, for comparison.                                                                 | never (report only)                                      |
-| `governance.eval.ts`     | Role filters against the real index: a page ingested as `confidential` is hidden from guests and employees and found by admins; an unknown role fails. See [Governance](./governance.md). | any check fails                                          |
-| `mcp.eval.ts`            | A real fetch through the pinned MCP fetch server (needs `uvx`), blocked URLs refused, and a search through the docs MCP server. See [MCP](./mcp.md).                                      | any check fails                                          |
+| File                         | What it checks                                                                                                                                                                                   | Fails when                                               |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------- |
+| `docs-assistant.eval.ts`     | The agent's answers, with the gates and judges above.                                                                                                                                            | the verdict isn't `passed`                               |
+| `retrieval.eval.ts`          | Search alone, no agent: is each covered question's expected page in the top 5? Vector-only and reranked, side by side (hit rate and MRR).                                                        | reranked hit rate < `RETRIEVAL_HIT_RATE_THRESHOLD` (0.8) |
+| `docs-baseline.eval.ts`      | The no-RAG baseline (`docs-baseline` agent: same model, no search tool) on the same questions and judges, for comparison.                                                                        | never (report only)                                      |
+| `governance.eval.ts`         | Role filters against the real index: a page ingested as `confidential` is hidden from guests and employees and found by admins; an unknown role fails. See [Governance](./governance.md).        | any check fails                                          |
+| `mcp.eval.ts`                | A real fetch through the pinned MCP fetch server (needs `uvx`), blocked URLs refused, and a search through the docs MCP server. See [MCP](./mcp.md).                                             | any check fails                                          |
+| `docs-memory.eval.ts`        | Six cases: preferences and corrections carry over to a later chat, forgetting works, and a guest never gets what an admin's chat saved. See [Memory across runs](./memory-across-runs.md#tests). | any check fails                                          |
+| `docs-generative-ui.eval.ts` | Seven questions: does the answer use the right component, or plain text when none fits? See [Generative UI](./generative-ui.md#tests-and-eval).                                                  | any check fails                                          |
 
 The docs assistant eval asks each question, scores the answers and fails unless the verdict is `passed`. A judge below its threshold gives the verdict `scored`, which also fails. The full result, with each item's answer and scores, is written to `apps/mastra/eval-reports/docs-assistant-golden.v<version>.json` (git-ignored). Scores are also stored in `mastra.mastra_scorers` with source `TEST` (and as observability score events in `mastra.mastra_score_events`), and show in Studio under the scorers.
 
@@ -83,11 +85,13 @@ The retrieval and baseline results go to `eval-reports/retrieval.v<version>.json
 
 Read the baseline report next to the docs assistant's. The relevancy judge only checks that an answer is on topic, so the baseline scores well there. The gap shows in coverage handling: without the docs, the model answers questions the docs don't cover, and it can't cite a source. Grounding and the gates are left out for the baseline, because it retrieves nothing.
 
-A full run makes about 150 model calls and takes a few minutes:
+A full run takes a few minutes. These three files make about 150 model calls:
 
 - Docs assistant: 10 Haiku answers and 30 Sonnet judgements.
 - Baseline: 10 Haiku answers and 20 Sonnet judgements.
 - Retrieval: one Haiku reranker call per candidate, so 8 questions × 10 candidates.
+
+The memory eval (14 chat turns and one Sonnet judgement) and the generative UI eval (7 answers) add to that. Each of their turns can take several model calls, because the agent also calls tools, reranks search results and runs its guards.
 
 `pnpm eval` is separate from `pnpm test`: unit tests stay offline and deterministic, and mock the judge (`docs-assistant-scorers.spec.ts` passes a fake decision model).
 

@@ -112,16 +112,24 @@ interface StoredMessage {
   content: unknown;
 }
 
+/** Tool calls still waiting for a person, as Mastra stores them, by call id. */
+type PendingApprovals = Record<string, { runId?: string } | undefined>;
+
 /**
  * Mastra stores messages in its own format (content.parts, with tool calls as
  * `tool-invocation`). Keeps what the chat shows, text and tool calls, in the
- * shape useChat() streams, and drops reasoning, sources and internal parts.
+ * shape useChat() streams, and drops reasoning, sources and internal parts. A
+ * tool call that still waits for approval can be answered after a reload.
  */
 function toUIMessage(message: StoredMessage): UIMessage[] {
   if (message.role !== 'user' && message.role !== 'assistant') {
     return [];
   }
-  const content = message.content as { parts?: StoredPart[] } | null;
+  const content = message.content as {
+    parts?: StoredPart[];
+    metadata?: { pendingToolApprovals?: PendingApprovals };
+  } | null;
+  const pending = content?.metadata?.pendingToolApprovals ?? {};
 
   const parts: UIMessage['parts'] = [];
   for (const part of content?.parts ?? []) {
@@ -129,6 +137,30 @@ function toUIMessage(message: StoredMessage): UIMessage[] {
       parts.push({ type: 'text', text: part.text });
     } else if (part.type === 'tool-invocation' && part.toolInvocation) {
       const call = part.toolInvocation;
+      const runId = pending[call.toolCallId]?.runId;
+      if (runId) {
+        parts.push({
+          type: 'dynamic-tool',
+          toolCallId: call.toolCallId,
+          toolName: call.toolName,
+          state: 'approval-requested',
+          input: call.args,
+          // The id the /chat route streams, and reads the run from.
+          approval: { id: `${runId}::${call.toolCallId}` },
+        });
+        continue;
+      }
+      if (call.state === 'output-denied') {
+        parts.push({
+          type: 'dynamic-tool',
+          toolCallId: call.toolCallId,
+          toolName: call.toolName,
+          state: 'output-denied',
+          input: call.args,
+          approval: { id: call.toolCallId, approved: false },
+        });
+        continue;
+      }
       parts.push(
         call.state === 'result'
           ? {

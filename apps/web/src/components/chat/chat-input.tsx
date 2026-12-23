@@ -8,11 +8,13 @@ export function ChatInput({
   onSend,
   onStop,
   isBusy,
+  disabled = false,
   placeholder = 'Send a message',
 }: {
   onSend: (text: string) => void;
   onStop: () => void;
   isBusy: boolean;
+  disabled?: boolean;
   placeholder?: string;
 }) {
   const [text, setText] = useState('');
@@ -20,7 +22,7 @@ export function ChatInput({
   const submit = (event?: FormEvent) => {
     event?.preventDefault();
     const value = text.trim();
-    if (!value || isBusy) {
+    if (!value || isBusy || disabled) {
       return;
     }
     onSend(value);
@@ -45,6 +47,7 @@ export function ChatInput({
         onChange={(event) => setText(event.target.value)}
         onKeyDown={onKeyDown}
         placeholder={placeholder}
+        disabled={disabled}
         className="max-h-48 min-h-11 resize-none bg-background"
         rows={1}
       />
@@ -62,7 +65,7 @@ export function ChatInput({
         <Button
           type="submit"
           size="icon-lg"
-          disabled={!text.trim()}
+          disabled={disabled || !text.trim()}
           aria-label="Send"
         >
           <ArrowUp />
