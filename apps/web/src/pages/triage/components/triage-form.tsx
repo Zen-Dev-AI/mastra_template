@@ -1,4 +1,4 @@
-import { type TriageResult, TriageInputSchema } from '@repo/contracts/mastra';
+import { TriageInputSchema } from '@repo/contracts/mastra';
 import { useForm } from '@tanstack/react-form';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { z } from 'zod';
@@ -17,32 +17,23 @@ const FormSchema = TriageInputSchema.extend({ review: z.boolean() });
  * ticked. A reviewed run that is unsure suspends and appears under
  * "Waiting for you".
  */
-export function TriageForm({
-  onResult,
-}: {
-  onResult: (message: string, result: TriageResult) => void;
-}) {
+export function TriageForm() {
   const queryClient = useQueryClient();
   const mutation = useMutation({
     mutationFn: async ({ message, review }: z.infer<typeof FormSchema>) => {
       if (!review) {
-        return { message, result: await runTriage(message) };
+        await runTriage(message);
+        return { waiting: false };
       }
       const started = await startReviewedTriage(message);
-      return {
-        message,
-        result: started.status === 'done' ? started.result : null,
-      };
+      return { waiting: started.status === 'waiting' };
     },
-    onSuccess: async ({ message, result }) => {
-      if (result) {
-        onResult(message, result);
-      } else {
-        await queryClient.invalidateQueries({
-          queryKey: workflowKeys.pendingTriageReviews(),
-        });
-      }
-    },
+    onSuccess: ({ waiting }) =>
+      queryClient.invalidateQueries({
+        queryKey: waiting
+          ? workflowKeys.pendingTriageReviews()
+          : workflowKeys.finishedTriage(),
+      }),
   });
 
   const form = useForm({

@@ -1,8 +1,9 @@
-import type { TriageResult } from '@repo/contracts/mastra';
 import { useQuery } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
-import { useState } from 'react';
-import { pendingTriageReviewsQueryOptions } from '~/api/workflows';
+import {
+  finishedTriageQueryOptions,
+  pendingTriageReviewsQueryOptions,
+} from '~/api/workflows';
 import { RouteReviewCard } from './components/route-review-card';
 import { TriageForm } from './components/triage-form';
 import { TriageResultCard } from './components/triage-result-card';
@@ -11,21 +12,9 @@ export const Route = createFileRoute('/triage/')({
   component: TriagePage,
 });
 
-interface FinishedRun {
-  id: string;
-  message: string;
-  result: TriageResult;
-}
-
 function TriagePage() {
   const pendingQuery = useQuery(pendingTriageReviewsQueryOptions());
-  // Finished runs of this visit, newest first.
-  const [results, setResults] = useState<FinishedRun[]>([]);
-  const addResult = (message: string, result: TriageResult) =>
-    setResults((current) => [
-      { id: crypto.randomUUID(), message, result },
-      ...current,
-    ]);
+  const finishedQuery = useQuery(finishedTriageQueryOptions());
 
   return (
     <section className="flex flex-col gap-8">
@@ -40,7 +29,7 @@ function TriagePage() {
         </p>
       </div>
 
-      <TriageForm onResult={addResult} />
+      <TriageForm />
 
       <div className="flex flex-col gap-4">
         <h2 className="text-lg font-semibold">Waiting for you</h2>
@@ -58,20 +47,21 @@ function TriagePage() {
           </p>
         )}
         {pendingQuery.data?.map((review) => (
-          <RouteReviewCard
-            key={review.runId}
-            review={review}
-            onDecided={addResult}
-          />
+          <RouteReviewCard key={review.runId} review={review} />
         ))}
       </div>
 
-      {results.length > 0 && (
+      {finishedQuery.error && (
+        <p role="alert" className="text-sm text-destructive">
+          {finishedQuery.error.message}
+        </p>
+      )}
+      {finishedQuery.data && finishedQuery.data.length > 0 && (
         <div className="flex flex-col gap-4">
-          <h2 className="text-lg font-semibold">Results</h2>
-          {results.map((run) => (
+          <h2 className="text-lg font-semibold">Latest results</h2>
+          {finishedQuery.data.map((run) => (
             <TriageResultCard
-              key={run.id}
+              key={run.runId}
               message={run.message}
               result={run.result}
             />

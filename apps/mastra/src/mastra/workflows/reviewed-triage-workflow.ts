@@ -13,6 +13,7 @@ import {
   classifyForReview,
   RoutedRequestSchema,
 } from '../lib/triage';
+import { loadPage } from './page-summary-workflow';
 import {
   answerFromDocs,
   answerGeneral,
@@ -64,19 +65,38 @@ export const confirmRoute = createStep({
       };
     }
 
+    const request = {
+      message,
+      suggestedRoute: classification.route,
+      reason: reviewReason,
+      classification,
+      url,
+      urlError: null,
+    };
     if (!resumeData) {
-      return await suspend({
-        message,
-        suggestedRoute: classification.route,
-        reason: reviewReason,
-        classification,
-        url,
-      });
+      return await suspend(request);
     }
 
     const chosenUrl = resumeData.url ?? url;
-    if (resumeData.route === 'summarize-page' && !chosenUrl) {
-      throw new Error('Choosing summarize-page needs a URL.');
+    if (resumeData.route === 'summarize-page') {
+      // A failed run can't be resumed, so a URL that can't be read has to be
+      // caught while the run can still pause and ask again.
+      if (!chosenUrl) {
+        return await suspend({
+          ...request,
+          urlError: 'Add the URL of the page to summarize.',
+        });
+      }
+      try {
+        await loadPage(chosenUrl);
+      } catch (error) {
+        const reason = error instanceof Error ? error.message : 'Unknown error';
+        return await suspend({
+          ...request,
+          url: chosenUrl,
+          urlError: `Couldn't read that page. ${reason}`,
+        });
+      }
     }
     return {
       message,

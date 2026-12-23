@@ -2,7 +2,7 @@ import { Mastra } from '@mastra/core/mastra';
 import { InMemoryStore } from '@mastra/core/storage';
 import { createWorkflow } from '@mastra/core/workflows';
 import { TriageInputSchema } from '@repo/contracts/mastra';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   classifyForReviewStep,
   confirmRoute,
@@ -18,6 +18,19 @@ import {
   scoreToLevel,
   toClassification,
 } from './triage';
+
+// The review step reads the chosen page before it goes on.
+vi.mock('../workflows/page-summary-workflow', async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import('../workflows/page-summary-workflow')
+  >()),
+  loadPage: vi.fn(async (url: string) => ({
+    url,
+    title: null,
+    text: 'Text.',
+    truncated: false,
+  })),
+}));
 
 type DecisionModel = Parameters<typeof createTriageClassifier>[0] & object;
 

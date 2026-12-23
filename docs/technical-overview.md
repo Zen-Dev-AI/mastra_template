@@ -627,7 +627,7 @@ export function reviewReasonFor(classification, url) {
 }
 ```
 
-`confirm-route` only suspends when there is a review reason. The web app's Triage page lists waiting runs and resumes them with the route a person picks.
+`confirm-route` only suspends when there is a review reason. The web app's Triage page lists waiting runs and resumes them with the route a person picks. A failed run can't be resumed, so for a page summary the step reads the page first: if that fails, the run suspends again with the reason (`urlError`) and the person can correct the URL. The page is then fetched a second time by the branch. Finished runs are listed from storage, like summaries.
 
 ## 13. Cross-cutting
 

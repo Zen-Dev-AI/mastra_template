@@ -134,7 +134,11 @@ export type IngestPagesResult = z.infer<typeof IngestPagesResultSchema>;
 // triage-request
 
 export const TriageInputSchema = z.object({
-  message: z.string().trim().min(1).max(2000),
+  message: z
+    .string()
+    .trim()
+    .min(1, 'Enter a message.')
+    .max(2000, 'Keep the message to 2,000 characters.'),
 });
 export type TriageInput = z.infer<typeof TriageInputSchema>;
 
@@ -175,8 +179,10 @@ export const TriageReviewRequestSchema = z.object({
   suggestedRoute: TriageRouteSchema.nullable(),
   reason: z.string(),
   classification: TriageClassificationSchema,
-  /** The URL found in the message, if any. */
+  /** The URL found in the message, or the one that was just tried. */
   url: z.string().nullable(),
+  /** Why the reviewer's URL couldn't be read, when the run asks again. */
+  urlError: z.string().nullable().default(null),
 });
 export type TriageReviewRequest = z.infer<typeof TriageReviewRequestSchema>;
 
