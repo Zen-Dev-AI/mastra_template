@@ -19,13 +19,17 @@ The metrics are in `mastra.mastra_metric_events` and the spans in `mastra.mastra
 
 **Outcome tag.** `TagRunOutcome` (`apps/mastra/src/mastra/metrics/run-outcome.ts`) is an output processor on the docs assistant. It emits a `docs_assistant_run_outcome` metric (value 1, label `outcome`) on the run's trace:
 
-| Outcome     | Meaning                                                                                                                                                                                      |
-| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `resolved`  | Answered from the docs, with a source URL.                                                                                                                                                   |
-| `escalated` | Needs a person or another source. Either the answer says the docs don't cover the question or cites no source, or a safety guard (prompt injection, injected passages, PII) stopped the run. |
-| `failed`    | An error; a limit (spend cap, repeated tool failure, step limit); a guard whose own model call failed; or no usable answer.                                                                  |
+| Outcome     | Meaning                                                                                                                                                                                                     |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `resolved`  | Answered from the docs with a source URL, or carried out a memory request (saved or cleared a preference) and nothing else.                                                                                 |
+| `escalated` | Needs a person or another source. Either the answer opens by saying the docs don't cover the question, or it cites no source, or a safety guard (prompt injection, injected passages, PII) stopped the run. |
+| `failed`    | An error; a limit (spend cap, repeated tool failure, step limit); a guard whose own model call failed; or no usable answer.                                                                                 |
 
-A run a guard stops never reaches the output processor. The report reads the guard from the run span's `tripwireAbort` instead. A guard that stopped the run because its own model call failed (a provider outage or rate limit, since the guards fail closed) counts as `failed`, not `escalated`: nothing there needs review. Runs from before tagging are classified from the answer stored on the span.
+A run a guard stops never reaches the output processor. The report reads the guard from the run span's `tripwireAbort` instead. A guard that stopped the run because its own model call failed (a provider outage or rate limit, since the guards fail closed) counts as `failed`, not `escalated`: nothing there needs review.
+
+Only the answer's first sentence is checked for "the docs don't cover this": full answers often add "the docs don't mention X" about a side point.
+
+The tag also carries a `rules` label (`OUTCOME_RULES`). Raise it when the rules change. The report then classifies older and untagged runs again, from the answer stored on the span and the tools the run called, so history follows the current rules. A stored `failed` tag is kept, because the stored answer doesn't show that a run stopped early.
 
 **Report route.** `GET http://localhost:4111/metrics/docs-assistant?hours=24` (1 to 720 hours) returns `DocsAssistantRunReport` from `@repo/contracts/mastra`:
 
@@ -54,7 +58,10 @@ A run a guard stops never reaches the output processor. The report reads the gua
 ```
 
 - **Cost per resolved task** is the total cost of all runs divided by the resolved runs. Escalated and failed runs still cost money, so they count against it.
-- **Run cost** includes everything in the run's trace: the agent's model calls and the guard detector calls. Live scorer calls run in their own traces and are left out.
+- **Run cost** includes every model call in the run's trace: the agent, the reranker and the guards. Live scorer calls run in their own traces and are left out.
+  - Mastra stores a guard's tokens without a model, so they have no `estimatedCost`. The report prices them with `estimateModelCost` at `GUARD_MODEL`'s rate (`guardCost` in `metrics/load-runs.ts`).
+  - A model call made by your own code inside a tool or processor is only recorded if you pass it the `tracingContext` you were given. The reranker, the passage check and the memory-write checks do. Runs from before 2026-12-23 don't have those calls, so their cost is too low.
+  - Tokens include the same calls.
 - **Scope:** only runs where the docs assistant is the root span (chat, the Docs page, evals, direct API calls). When a workflow calls it (triage), the root span is the workflow, so those runs aren't included.
 
 ## How the report is computed
@@ -63,7 +70,7 @@ Nothing is pre-aggregated. Mastra keeps the raw spans and metrics, and the route
 
 1. `listTraces` finds the docs assistant's finished root spans in the window.
 2. `listMetrics` finds their outcome tags.
-3. `getMetricBreakdown`, grouped by `traceId` and metric name, gets tokens and cost per run.
+3. `getMetricBreakdown`, grouped by `traceId`, metric name and model, gets tokens and cost per run. A second one, over `mastra_tool_duration_ms`, gets the tools each run called.
 4. P50/P95 are computed with the nearest-rank method over the runs.
 
 For dashboards over time, Mastra's own `getMetricPercentiles` and `getMetricTimeSeries` (store, `MastraClient`, or `POST /api/observability/metrics/*`) give bucketed percentiles of the built-in metrics, for example `mastra_agent_duration_ms`.

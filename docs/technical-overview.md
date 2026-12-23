@@ -487,8 +487,8 @@ export class TagRunOutcome implements Processor<'tag-run-outcome'> {
 
 The three outcomes:
 
-- **resolved:** the answer cites a source URL.
-- **escalated:** the docs don't cover the question, no source is cited, or a safety guard blocked the run.
+- **resolved:** the answer cites a source URL, or the run only carried out a memory request.
+- **escalated:** the answer opens by saying the docs don't cover the question, no source is cited, or a safety guard blocked the run.
 - **failed:** an error, a limit, a guard whose own model failed ([lesson 4](./lessons-learned.md#4-a-guard-outage-is-not-a-safety-event)), or no usable answer.
 
 Runs a guard stops never reach output processors. For those, the report reads `tripwireAbort` from the run span instead.

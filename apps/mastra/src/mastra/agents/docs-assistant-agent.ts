@@ -45,8 +45,6 @@ import { userMemoryTools } from '../user-memory/tools';
  * candidates reranked before the top passages are returned. Settings live in
  * lib/rag.ts.
  */
-const reranker = createReranker();
-
 export const searchDocsTool = createTool({
   id: 'search-docs',
   description:
@@ -77,7 +75,7 @@ export const searchDocsTool = createTool({
   }),
   // Validated before execute: an unknown role fails the call.
   requestContextSchema: DocsRequestContextSchema,
-  execute: async (input, { mastra, requestContext }) => {
+  execute: async (input, { mastra, requestContext, tracingContext }) => {
     const vectorStore = mastra?.getVector(VECTOR_STORE_NAME);
     if (!(vectorStore instanceof PgVector)) {
       throw new Error(
@@ -89,7 +87,8 @@ export const searchDocsTool = createTool({
       {
         vectorStore,
         embed: embedQuery,
-        scorer: reranker,
+        // Traced under this tool call, so the run's cost includes it.
+        scorer: createReranker(tracingContext),
       },
       {
         // Enforced in the vector query, whatever the prompt says.

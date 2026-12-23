@@ -212,7 +212,7 @@ export type TriageResult = z.infer<typeof TriageResultSchema>;
 
 /**
  * How a docs-assistant run ended. `resolved`: answered from the docs with a
- * source. `escalated`: needs a person or another source (the docs don't
+ * source, or carried out a memory request. `escalated`: needs a person or another source (the docs don't
  * cover it, or a safety guard stopped it). `failed`: errored, hit a limit
  * (steps, spend, repeated tool failure) or gave no usable answer.
  */
@@ -237,7 +237,7 @@ export const DocsAssistantRunReportSchema = z.object({
   window: z.object({ start: z.iso.datetime(), end: z.iso.datetime() }),
   runs: z.number().int(),
   outcomes: z.record(RunOutcomeSchema, z.number().int()),
-  /** Estimated USD, including guard and detector model calls in the run. */
+  /** Estimated USD, including guard and reranker model calls in the run. */
   cost: z.object({
     total: z.number(),
     perRun: z.number().nullable(),

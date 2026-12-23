@@ -1,3 +1,4 @@
+import type { TracingContext } from '@mastra/core/observability';
 import type { RelevanceScoreProvider } from '@mastra/core/relevance';
 import type { QueryResult } from '@mastra/core/vector';
 import type { PgVector } from '@mastra/pg';
@@ -142,7 +143,12 @@ export async function embedQuery(text: string): Promise<number[]> {
   return embedding;
 }
 
-/** The production reranker: structured relevance scores from RERANK.modelId. */
-export function createReranker(): RelevanceScoreProvider {
-  return createRelevanceScorer(chooseModel(RERANK.modelId));
+/**
+ * The production reranker: structured relevance scores from RERANK.modelId,
+ * traced under `tracingContext` when there is one.
+ */
+export function createReranker(
+  tracingContext?: TracingContext,
+): RelevanceScoreProvider {
+  return createRelevanceScorer(chooseModel(RERANK.modelId), tracingContext);
 }

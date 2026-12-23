@@ -1,8 +1,11 @@
 import type { ObservabilityStorage } from '@mastra/core/storage';
 import type { RunOutcome, TokenBreakdown } from '@repo/contracts/mastra';
 import { RunOutcomeSchema } from '@repo/contracts/mastra';
+import { estimateModelCost } from '@mastra/observability';
+import { GUARD_MODEL } from '../guardrails/docs-assistant-guards';
 import {
   classifyCompletedRun,
+  OUTCOME_RULES,
   outcomeForTripwire,
   RUN_OUTCOME_METRIC,
 } from './run-outcome';
@@ -30,6 +33,24 @@ export const COST_METRICS = [
   'mastra_model_total_input_tokens',
   'mastra_model_total_output_tokens',
 ];
+
+/** One record per tool call, with the tool's key as entity name. */
+const TOOL_CALL_METRIC = 'mastra_tool_duration_ms';
+
+/**
+ * Cost of a guard's tokens. Mastra adds a detector's usage to the span that
+ * ran it, without a model, so its token metrics have no price. Every guard
+ * runs on GUARD_MODEL, and its calls are far below any long-prompt price
+ * tier, so pricing a run's sum equals pricing each call.
+ */
+export function guardCost(metric: string, tokens: number): number | null {
+  const [provider = '', model = ''] = GUARD_MODEL.split('/');
+  const usage =
+    metric === 'mastra_model_total_input_tokens'
+      ? { inputTokens: tokens }
+      : { outputTokens: tokens };
+  return estimateModelCost({ provider, model, usage })?.totalCost ?? null;
+}
 
 const PAGE_SIZE = 100;
 /** Most trace ids one metric query accepts. */
@@ -59,12 +80,14 @@ function tripwireOf(attributes: unknown): TripwireAbort | null {
 
 /**
  * Outcome of one run: the guard that stopped it, else failed on an error,
- * else the tag the run emitted, else (runs from before tagging) the same
- * classification applied to the answer stored on the run span.
+ * else the tag the run emitted, else (runs tagged by older rules or not at
+ * all) the current rules applied to the answer stored on the run span and
+ * the tools the run called.
  */
 export function outcomeFor(
   span: Pick<RootSpan, 'error' | 'attributes' | 'output'>,
   tagged: RunOutcome | undefined,
+  tools: readonly string[] = [],
 ): RunOutcome {
   const tripwire = tripwireOf(span.attributes);
   if (tripwire) {
@@ -78,7 +101,7 @@ export function outcomeFor(
   }
   const text = (span.output as { text?: unknown } | null)?.text;
   return typeof text === 'string'
-    ? classifyCompletedRun({ text, finishReason: 'stop' })
+    ? classifyCompletedRun({ text, finishReason: 'stop', tools })
     : 'failed';
 }
 
@@ -109,7 +132,11 @@ async function outcomeTags(store: RunStore, traceIds: string[]) {
     });
     for (const metric of response.metrics) {
       const outcome = RunOutcomeSchema.safeParse(metric.labels?.outcome);
-      if (metric.traceId && outcome.success) {
+      // An older tag still knows whether the run stopped early (failed); the
+      // stored answer doesn't. Its other outcomes are classified again.
+      const current =
+        metric.labels?.rules === OUTCOME_RULES || outcome.data === 'failed';
+      if (metric.traceId && outcome.success && current) {
         tags.set(metric.traceId, outcome.data);
       }
     }
@@ -117,6 +144,23 @@ async function outcomeTags(store: RunStore, traceIds: string[]) {
       return tags;
     }
   }
+}
+
+async function toolsByTrace(store: RunStore, traceIds: string[]) {
+  const tools = new Map<string, string[]>();
+  const { groups } = await store.getMetricBreakdown({
+    name: [TOOL_CALL_METRIC],
+    groupBy: ['traceId', 'entityName'],
+    aggregation: 'count',
+    filters: { traceIds },
+  });
+  for (const { dimensions } of groups) {
+    if (dimensions.traceId && dimensions.entityName) {
+      const known = tools.get(dimensions.traceId) ?? [];
+      tools.set(dimensions.traceId, [...known, dimensions.entityName]);
+    }
+  }
+  return tools;
 }
 
 async function usageByTrace(store: RunStore, traceIds: string[]) {
@@ -134,7 +178,7 @@ async function usageByTrace(store: RunStore, traceIds: string[]) {
   };
   const { groups } = await store.getMetricBreakdown({
     name: [...Object.keys(TOKEN_METRICS), ...COST_METRICS],
-    groupBy: ['traceId', 'name'],
+    groupBy: ['traceId', 'name', 'model'],
     aggregation: 'sum',
     filters: { traceIds },
   });
@@ -149,11 +193,13 @@ async function usageByTrace(store: RunStore, traceIds: string[]) {
     if (field) {
       run.tokens[field] += group.value;
     }
-    if (
-      COST_METRICS.includes(name) &&
-      typeof group.estimatedCost === 'number'
-    ) {
-      run.cost = (run.cost ?? 0) + group.estimatedCost;
+    if (COST_METRICS.includes(name)) {
+      const cost =
+        group.estimatedCost ??
+        (group.dimensions.model ? null : guardCost(name, group.value));
+      if (cost !== null) {
+        run.cost = (run.cost ?? 0) + cost;
+      }
     }
   }
   return usage;
@@ -174,15 +220,20 @@ export async function loadRunObservations(
   for (let i = 0; i < spans.length; i += TRACE_ID_BATCH) {
     const batch = spans.slice(i, i + TRACE_ID_BATCH);
     const traceIds = batch.map((span) => span.traceId);
-    const [tags, usage] = await Promise.all([
+    const [tags, tools, usage] = await Promise.all([
       outcomeTags(store, traceIds),
+      toolsByTrace(store, traceIds),
       usageByTrace(store, traceIds),
     ]);
     for (const span of batch) {
       const runUsage = usage.get(span.traceId);
       observations.push({
         traceId: span.traceId,
-        outcome: outcomeFor(span, tags.get(span.traceId)),
+        outcome: outcomeFor(
+          span,
+          tags.get(span.traceId),
+          tools.get(span.traceId),
+        ),
         durationMs: span.endedAt
           ? new Date(span.endedAt).getTime() -
             new Date(span.startedAt).getTime()

@@ -2,6 +2,7 @@ import type { ProcessOutputResultArgs } from '@mastra/core/processors';
 import { describe, expect, it, vi } from 'vitest';
 import {
   classifyCompletedRun,
+  OUTCOME_RULES,
   outcomeForTripwire,
   RUN_OUTCOME_METRIC,
   TagRunOutcome,
@@ -27,6 +28,37 @@ describe('classifyCompletedRun', () => {
     expect(
       classifyCompletedRun({ text: 'Probably yes.', finishReason: 'stop' }),
     ).toBe('escalated');
+  });
+
+  it.each([
+    "I couldn't find the answer in the ingested docs. Searched: https://mastra.ai/x",
+    'I couldn’t find anything about that. https://mastra.ai/x',
+    "I can't answer either part from the ingested docs. https://mastra.ai/x",
+  ])('escalates an answer that opens with "not found": %s', (text) => {
+    expect(classifyCompletedRun({ text, finishReason: 'stop' })).toBe(
+      'escalated',
+    );
+  });
+
+  it.each([
+    "In `.branch()`, every true condition runs its step. The docs don't say anything about order. https://mastra.ai/x",
+    "The docs describe each one by the task it fits, though they don't give a rule. The docs don't mention cost. https://mastra.ai/x",
+  ])('resolves a sourced answer with a side note: %s', (text) => {
+    expect(classifyCompletedRun({ text, finishReason: 'stop' })).toBe(
+      'resolved',
+    );
+  });
+
+  it('resolves a carried-out memory request, but not a question without a source', () => {
+    const run = (tools: string[]) =>
+      classifyCompletedRun({ text: 'Saved.', finishReason: 'stop', tools });
+    expect(run(['saveUserPreferencesTool'])).toBe('resolved');
+    expect(run(['forgetUserMemoryTool'])).toBe('resolved');
+    expect(run(['saveUserPreferencesTool:failed'])).toBe('escalated');
+    expect(run(['searchDocsTool', 'saveUserPreferencesTool'])).toBe(
+      'escalated',
+    );
+    expect(run([])).toBe('escalated');
   });
 
   it('fails on a step limit or an empty answer', () => {
@@ -82,6 +114,29 @@ describe('TagRunOutcome', () => {
     expect(out).toBe(messages);
     expect(emit).toHaveBeenCalledWith(RUN_OUTCOME_METRIC, 1, {
       outcome: 'resolved',
+      rules: OUTCOME_RULES,
     });
+  });
+
+  it('reads from the steps whether a memory tool saved', () => {
+    const outcome = (payload: object) => {
+      const emit = vi.fn();
+      new TagRunOutcome().processOutputResult({
+        result: {
+          text: 'Done.',
+          finishReason: 'stop',
+          steps: [{ toolResults: [{ payload }] }],
+        },
+        messages: [],
+        metrics: { emit },
+      } as unknown as ProcessOutputResultArgs);
+      return emit.mock.calls[0]?.[2].outcome;
+    };
+    const toolName = 'forgetUserMemoryTool';
+    expect(outcome({ toolName, result: { saved: true } })).toBe('resolved');
+    expect(outcome({ toolName, result: { saved: false } })).toBe('escalated');
+    expect(outcome({ toolName, result: 'boom', isError: true })).toBe(
+      'escalated',
+    );
   });
 });

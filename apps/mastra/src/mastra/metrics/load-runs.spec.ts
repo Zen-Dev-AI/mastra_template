@@ -1,6 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
-import { loadRunObservations, outcomeFor, type RunStore } from './load-runs';
-import { RUN_OUTCOME_METRIC } from './run-outcome';
+import {
+  guardCost,
+  loadRunObservations,
+  outcomeFor,
+  type RunStore,
+} from './load-runs';
+import { OUTCOME_RULES, RUN_OUTCOME_METRIC } from './run-outcome';
 
 describe('outcomeFor', () => {
   it('prefers the tripwire, then errors, then the tag, then the stored answer', () => {
@@ -24,6 +29,11 @@ describe('outcomeFor', () => {
       outcomeFor({ output: { text: 'Yes. https://a.test' } }, undefined),
     ).toBe('resolved');
     expect(outcomeFor({}, undefined)).toBe('failed');
+    expect(
+      outcomeFor({ output: { text: 'Saved.' } }, undefined, [
+        'saveUserPreferencesTool',
+      ]),
+    ).toBe('resolved');
   });
 });
 
@@ -48,7 +58,7 @@ describe('loadRunObservations', () => {
           {
             name: RUN_OUTCOME_METRIC,
             traceId: 'a',
-            labels: { outcome: 'resolved' },
+            labels: { outcome: 'resolved', rules: OUTCOME_RULES },
           },
         ],
       })),
@@ -111,5 +121,86 @@ describe('loadRunObservations', () => {
     });
     // Cost from the two totals only, not the detailed metrics again.
     expect(runs[0]?.costUsd).toBeCloseTo(0.003);
+  });
+
+  const storeWith = (options: {
+    text?: string;
+    labels?: Record<string, string>;
+    tools?: string[];
+    usage?: object[];
+  }) => {
+    const pagination = { total: 1, page: 0, perPage: 100, hasMore: false };
+    return {
+      listTraces: vi.fn(async () => ({
+        pagination,
+        spans: [
+          {
+            traceId: 'a',
+            startedAt: new Date(),
+            endedAt: new Date(),
+            output: { text: options.text },
+          },
+        ],
+      })),
+      listMetrics: vi.fn(async () => ({
+        pagination,
+        metrics: options.labels
+          ? [{ traceId: 'a', labels: options.labels }]
+          : [],
+      })),
+      getMetricBreakdown: vi.fn(async ({ groupBy }: { groupBy: string[] }) => ({
+        groups: groupBy.includes('entityName')
+          ? (options.tools ?? []).map((entityName) => ({
+              dimensions: { traceId: 'a', entityName },
+              value: 1,
+            }))
+          : (options.usage ?? []),
+      })),
+    } as unknown as RunStore;
+  };
+  const load = async (options: Parameters<typeof storeWith>[0]) => {
+    const window = { start: new Date(0), end: new Date() };
+    const [run] = await loadRunObservations(storeWith(options), 'x', window);
+    return run;
+  };
+
+  it('classifies runs tagged by older rules again, but keeps a failed tag', async () => {
+    const saved = { text: 'Saved.', tools: ['saveUserPreferencesTool'] };
+    expect(
+      (await load({ ...saved, labels: { outcome: 'escalated' } }))?.outcome,
+    ).toBe('resolved');
+    expect(
+      (await load({ ...saved, labels: { outcome: 'failed' } }))?.outcome,
+    ).toBe('failed');
+    expect(
+      (
+        await load({
+          ...saved,
+          labels: { outcome: 'escalated', rules: OUTCOME_RULES },
+        })
+      )?.outcome,
+    ).toBe('escalated');
+  });
+
+  it('prices guard tokens, which Mastra stores without a model', async () => {
+    const name = 'mastra_model_total_input_tokens';
+    const usage = (model: string | null, estimatedCost: number | null) => ({
+      dimensions: { traceId: 'a', name, model },
+      value: 1_000,
+      estimatedCost,
+    });
+    const guard = guardCost(name, 1_000);
+    expect(guard).toBeGreaterThan(0);
+    expect(
+      guardCost('mastra_model_total_output_tokens', 1_000),
+    ).toBeGreaterThan(guard ?? 0);
+
+    const run = await load({
+      usage: [usage('claude-haiku-5-5', 0.002), usage(null, null)],
+    });
+    expect(run?.costUsd).toBeCloseTo(0.002 + (guard ?? 0), 8);
+    // A named model without a price stays unpriced: it isn't a guard.
+    const unknown = await load({ usage: [usage('new-model', null)] });
+    expect(unknown?.costUsd).toBeNull();
   });
 });

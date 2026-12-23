@@ -1,4 +1,5 @@
 import type { Mastra } from '@mastra/core/mastra';
+import type { TracingContext } from '@mastra/core/observability';
 import { createTool } from '@mastra/core/tools';
 import { z } from 'zod';
 import { memoryWriteGuards } from '../guardrails/docs-assistant-guards';
@@ -44,6 +45,7 @@ type ToolContext = {
   mastra?: Pick<Mastra, 'getStorage'>;
   agent?: { resourceId?: string };
   requestContext?: { get(key: string): unknown };
+  tracingContext?: TracingContext;
 };
 
 /**
@@ -69,7 +71,7 @@ async function writeContext(
     userId,
     role: roleFrom(context.requestContext),
     store,
-    check: checkMemoryWrite,
+    check: (text) => checkMemoryWrite(text, context.tracingContext),
   };
 }
 

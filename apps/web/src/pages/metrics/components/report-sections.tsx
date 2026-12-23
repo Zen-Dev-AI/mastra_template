@@ -29,14 +29,15 @@ const OUTCOMES: {
   {
     id: 'resolved',
     label: 'Resolved',
-    meaning: 'Answered from the docs, with a source.',
+    meaning:
+      'Answered from the docs with a source, or saved or cleared a preference.',
     bar: 'bg-emerald-500',
   },
   {
     id: 'escalated',
     label: 'Escalated',
     meaning:
-      'Needs a person: the docs don’t cover it, or a safety guard stopped it.',
+      'Needs a person: the docs don’t cover it, no source was given, or a safety guard stopped it.',
     bar: 'bg-amber-500',
   },
   {
