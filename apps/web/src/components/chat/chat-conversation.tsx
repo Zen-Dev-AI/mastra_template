@@ -1,6 +1,11 @@
 import { useChat } from '@ai-sdk/react';
 import type { ChatAgentId } from '@repo/contracts/mastra';
-import { DefaultChatTransport, type UIMessage } from 'ai';
+import {
+  DefaultChatTransport,
+  isToolUIPart,
+  lastAssistantMessageIsCompleteWithApprovalResponses,
+  type UIMessage,
+} from 'ai';
 import { useEffect, useMemo, useRef } from 'react';
 import { chatUrl } from '~/api/chat';
 import { getErrorMessage } from '~/lib/helpers';
@@ -45,13 +50,29 @@ export function ChatConversation({
     [agentId, memory],
   );
 
-  const { messages, sendMessage, status, error, stop } = useChat({
+  const {
+    messages,
+    sendMessage,
+    addToolApprovalResponse,
+    status,
+    error,
+    stop,
+  } = useChat({
     id: memory?.thread,
     messages: initialMessages,
     transport,
+    // Once every waiting tool call is approved or declined, resume the run.
+    sendAutomaticallyWhen: lastAssistantMessageIsCompleteWithApprovalResponses,
   });
 
   const isBusy = status === 'submitted' || status === 'streaming';
+  // The run is paused, not finished: a new message would leave it hanging.
+  const awaitingApproval =
+    messages
+      .at(-1)
+      ?.parts.some(
+        (part) => isToolUIPart(part) && part.state === 'approval-requested',
+      ) ?? false;
   // The end of the whole chat, input included: the input sticks to the bottom
   // of the window, so scrolling only the last message into view would leave
   // it behind the input.
@@ -73,6 +94,13 @@ export function ChatConversation({
             isStreaming={
               status === 'streaming' && index === messages.length - 1
             }
+            // useChat() only resumes a run from the last message.
+            onApproval={
+              index === messages.length - 1
+                ? (id, approved) =>
+                    void addToolApprovalResponse({ id, approved })
+                : undefined
+            }
           />
         ))}
         {status === 'submitted' && (
@@ -90,7 +118,12 @@ export function ChatConversation({
           onSend={(text) => void sendMessage({ text })}
           onStop={() => void stop()}
           isBusy={isBusy}
-          placeholder={placeholder}
+          disabled={awaitingApproval}
+          placeholder={
+            awaitingApproval
+              ? 'Approve or decline the action above first'
+              : placeholder
+          }
         />
       </div>
     </div>

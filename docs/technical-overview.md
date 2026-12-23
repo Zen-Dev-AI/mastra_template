@@ -111,7 +111,7 @@ export const mastra = new Mastra({
 Mastra's scaffolded general assistant, the tool-heavy end of Mastra:
 
 - **Built-in tools:** `webSearchTool`, `webFetchTool` and `askUserTool`, plus the custom schedule tools.
-- **A Workspace:** a local filesystem and sandbox under `workspace/`. The agent must read a file before writing or editing it, and deleting needs human approval.
+- **A Workspace:** a local filesystem and sandbox under `workspace/`. The agent must read a file before writing or editing it, and deleting a file or running a command needs human approval. The web chat shows Approve and Decline on the waiting tool call. A scheduled run waits the same way: open its chat to answer.
 - **Observational memory:** old messages are compressed into observations by a second model call.
 - **Memory processors:** these drop old web results and cap the prompt (§10).
 

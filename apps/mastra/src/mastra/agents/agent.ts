@@ -16,7 +16,8 @@ import { chooseModel } from '../lib/load-test-model';
 
 const workspacePath = 'workspace';
 
-const workspace = new Workspace({
+/** Exported for the test that commands wait for approval. */
+export const workspace = new Workspace({
   id: 'agent-workspace',
   name: 'Agent Workspace',
   filesystem: new LocalFilesystem({
@@ -33,6 +34,11 @@ const workspace = new Workspace({
       requireReadBeforeWrite: true,
     },
     [WORKSPACE_TOOLS.FILESYSTEM.DELETE]: {
+      requireApproval: true,
+    },
+    // LocalSandbox runs commands on this machine with no isolation, so a
+    // person approves each one (Mastra's default is to run them unasked).
+    [WORKSPACE_TOOLS.SANDBOX.EXECUTE_COMMAND]: {
       requireApproval: true,
     },
   },
