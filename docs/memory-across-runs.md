@@ -47,6 +47,8 @@ The caps are in the Zod schema, so the store refuses anything bigger even if the
 
 The two settings are coarse on purpose, so an exact wish ("two sentences, no code") would be rounded to `short`. `save-user-preferences` therefore has a `styleDetail` field for whatever the settings can't express. It is stored as a `style` correction and recalled word for word.
 
+Preferences are recalled as defaults. When the current question asks for something else (a table, steps, code, more detail), that answer follows the question.
+
 A user can ask the assistant to forget them (`forget-user-memory`). That empties this record only. Message history stays, and the tool result tells the agent to say so.
 
 ### Writes are guarded

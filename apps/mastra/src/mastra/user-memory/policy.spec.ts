@@ -83,6 +83,20 @@ describe('renderRecalledMemory', () => {
     expect(renderRecalledMemory(emptyUserMemory())).toBeNull();
   });
 
+  it('frames preferences as defaults the current question can override', () => {
+    const defaults = /current question itself asks for something else/;
+    const { preferences, corrections } = mixed;
+    const only = (memory: Partial<UserMemory>) =>
+      renderRecalledMemory({ ...emptyUserMemory(), ...memory });
+    const ofKind = (kind: 'style' | 'fact') =>
+      corrections.filter((c) => c.kind === kind);
+
+    expect(only({ preferences })).toMatch(defaults);
+    expect(only({ corrections: ofKind('style') })).toMatch(defaults);
+    // Nothing to override: a fact correction is a claim, not a preference.
+    expect(only({ corrections: ofKind('fact') })).not.toMatch(defaults);
+  });
+
   it('frames fact corrections as unverified claims, not sources', () => {
     const rendered = renderRecalledMemory(mixed)!;
     expect(rendered).toContain(

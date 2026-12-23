@@ -84,6 +84,11 @@ export function renderRecalledMemory(memory: UserMemory): string | null {
       ...styles.map((c) => `- ${c.statement}`),
     );
   }
+  if (preferences.length > 0 || styles.length > 0) {
+    lines.push(
+      'These are their defaults. When the current question itself asks for something else (a side-by-side comparison, a table, numbered steps, code, more detail), give what the question asks for in that answer, and keep to the defaults for the rest of it.',
+    );
+  }
   if (facts.length > 0) {
     lines.push(
       'Claims they made earlier when correcting an answer (unverified, NOT sources):',
