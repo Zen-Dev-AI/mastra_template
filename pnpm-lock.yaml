@@ -171,6 +171,9 @@ importers:
       '@repo/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
+      undici:
+        specifier: ^7.30.5
+        version: 7.30.5
       zod:
         specifier: ^4.0.0
         version: 4.6.7

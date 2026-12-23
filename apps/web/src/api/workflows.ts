@@ -34,6 +34,11 @@ const RunResultSchema = z.object({
   suspendPayload: z.record(z.string(), z.unknown()).optional(),
 });
 
+/** The run itself failed. It has ended, so it can't be resumed or retried. */
+export class WorkflowFailedError extends Error {
+  override readonly name = 'WorkflowFailedError';
+}
+
 /** Returns the run's output, or throws with the workflow's own error message. */
 function expectOutput<T>(raw: unknown, schema: z.ZodType<T>): T {
   const run = RunResultSchema.parse(raw);
@@ -41,7 +46,7 @@ function expectOutput<T>(raw: unknown, schema: z.ZodType<T>): T {
   if (run.status === 'success' || run.status === 'bailed') {
     return schema.parse(run.result);
   }
-  throw new Error(
+  throw new WorkflowFailedError(
     run.error?.message ?? `The workflow ended with status "${run.status}".`,
   );
 }
@@ -49,6 +54,8 @@ function expectOutput<T>(raw: unknown, schema: z.ZodType<T>): T {
 export const workflowKeys = {
   all: ['workflows'] as const,
   pendingReviews: () => [...workflowKeys.all, 'pending-reviews'] as const,
+  finishedSummaries: () => [...workflowKeys.all, 'finished-summaries'] as const,
+  finishedTriage: () => [...workflowKeys.all, 'finished-triage'] as const,
   pendingTriageReviews: () =>
     [...workflowKeys.all, 'pending-triage-reviews'] as const,
 };
@@ -151,6 +158,84 @@ export const pendingReviewsQueryOptions = () =>
     queryFn: listPendingReviews,
   });
 
+/** A finished page-summary or reviewed-page-summary run. */
+export type FinishedSummary = { runId: string; finishedAt: string } & (
+  | { kind: 'summary'; summary: PageSummary }
+  | { kind: 'outcome'; outcome: ReviewOutcome }
+);
+
+const MAX_FINISHED = 10;
+
+/** One workflow's finished runs, read from the snapshot stored with each. */
+async function finishedRuns<T>(
+  workflowId: string,
+  snapshotSchema: z.ZodType<T>,
+) {
+  const { runs } = await mastraClient.getWorkflow(workflowId).runs({
+    status: 'success',
+    resourceId: getBrowserUserId(),
+    perPage: MAX_FINISHED,
+  });
+  return runs.flatMap((run) => {
+    const raw =
+      typeof run.snapshot === 'string'
+        ? (JSON.parse(run.snapshot) as unknown)
+        : run.snapshot;
+    const snapshot = snapshotSchema.safeParse(raw);
+    return snapshot.success
+      ? [
+          {
+            runId: run.runId,
+            finishedAt: new Date(run.updatedAt).toISOString(),
+            snapshot: snapshot.data,
+          },
+        ]
+      : [];
+  });
+}
+
+/** The newest runs of a list merged from several workflows. */
+function latest<T extends { finishedAt: string }>(runs: T[]): T[] {
+  return runs
+    .sort((a, b) => b.finishedAt.localeCompare(a.finishedAt))
+    .slice(0, MAX_FINISHED);
+}
+
+/**
+ * This browser's latest finished summaries, newest first. They are read from
+ * the stored runs, so they are still there after a reload.
+ */
+export async function listFinishedSummaries(): Promise<FinishedSummary[]> {
+  const [summaries, outcomes] = await Promise.all([
+    finishedRuns(
+      MastraWorkflowId.pageSummary,
+      z.object({ result: PageSummarySchema }),
+    ),
+    finishedRuns(
+      MastraWorkflowId.reviewedPageSummary,
+      z.object({ result: ReviewOutcomeSchema }),
+    ),
+  ]);
+  return latest([
+    ...summaries.map(({ snapshot, ...run }) => ({
+      ...run,
+      kind: 'summary' as const,
+      summary: snapshot.result,
+    })),
+    ...outcomes.map(({ snapshot, ...run }) => ({
+      ...run,
+      kind: 'outcome' as const,
+      outcome: snapshot.result,
+    })),
+  ]);
+}
+
+export const finishedSummariesQueryOptions = () =>
+  queryOptions({
+    queryKey: workflowKeys.finishedSummaries(),
+    queryFn: listFinishedSummaries,
+  });
+
 // ingest-pages
 
 export async function ingestPages(urls: string[]): Promise<IngestPagesResult> {
@@ -197,22 +282,61 @@ export async function startReviewedTriage(
   return { status: 'done', result: expectOutput(raw, TriageResultSchema) };
 }
 
-/** Resumes a suspended reviewed-triage run with the reviewer's route. */
+/**
+ * Resumes a suspended reviewed-triage run with the reviewer's route. The run
+ * can pause again when it can't read the chosen page: it is then back in the
+ * pending list, with the reason.
+ */
 export async function resumeTriage(
   runId: string,
   decision: TriageReviewDecision,
-): Promise<TriageResult> {
+): Promise<ReviewedTriageStart> {
   const run = await mastraClient
     .getWorkflow(MastraWorkflowId.reviewedTriage)
     .createRun({ runId });
-  return expectOutput(
-    await run.resumeAsync({
-      step: TRIAGE_REVIEW_STEP_ID,
-      resumeData: decision,
-    }),
-    TriageResultSchema,
+  const raw = await run.resumeAsync({
+    step: TRIAGE_REVIEW_STEP_ID,
+    resumeData: decision,
+  });
+  if (RunResultSchema.parse(raw).status === 'suspended') {
+    return { status: 'waiting', runId };
+  }
+  return { status: 'done', result: expectOutput(raw, TriageResultSchema) };
+}
+
+/** A finished triage-request or reviewed-triage run. */
+export interface FinishedTriage {
+  runId: string;
+  finishedAt: string;
+  message: string;
+  result: TriageResult;
+}
+
+const FinishedTriageSnapshotSchema = z.object({
+  context: z.object({ input: z.object({ message: z.string() }) }),
+  result: TriageResultSchema,
+});
+
+/** This browser's latest finished triage runs, newest first. */
+export async function listFinishedTriage(): Promise<FinishedTriage[]> {
+  const runs = await Promise.all([
+    finishedRuns(MastraWorkflowId.triageRequest, FinishedTriageSnapshotSchema),
+    finishedRuns(MastraWorkflowId.reviewedTriage, FinishedTriageSnapshotSchema),
+  ]);
+  return latest(
+    runs.flat().map(({ snapshot, ...run }) => ({
+      ...run,
+      message: snapshot.context.input.message,
+      result: snapshot.result,
+    })),
   );
 }
+
+export const finishedTriageQueryOptions = () =>
+  queryOptions({
+    queryKey: workflowKeys.finishedTriage(),
+    queryFn: listFinishedTriage,
+  });
 
 export interface PendingTriageReview {
   runId: string;

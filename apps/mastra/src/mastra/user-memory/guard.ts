@@ -1,4 +1,5 @@
 import type { MastraDBMessage } from '@mastra/core/agent';
+import type { TracingContext } from '@mastra/core/observability';
 import type { Processor } from '@mastra/core/processors';
 
 /**
@@ -66,8 +67,11 @@ export function screenMemoryText(text: string): string | null {
  */
 export function createMemoryWriteCheck(
   guards: readonly Pick<Processor, 'id' | 'processInput'>[],
-): MemoryWriteCheck {
-  return async (text) => {
+): (
+  text: string,
+  tracingContext?: TracingContext,
+) => Promise<MemoryWriteVerdict> {
+  return async (text, tracingContext) => {
     const screened = screenMemoryText(text);
     if (screened) {
       return { ok: false, reason: screened, guard: 'memory-text-screen' };
@@ -92,6 +96,8 @@ export function createMemoryWriteCheck(
           state: {},
           abort,
           retryCount: 0,
+          // Puts the guard's model call, and its cost, in the caller's trace.
+          tracingContext,
         } as never);
         // A redacting guard changes the text instead of aborting; any
         // change means it found something.

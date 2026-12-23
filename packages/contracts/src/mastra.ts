@@ -90,7 +90,8 @@ export type ReviewOutcome = z.infer<typeof ReviewOutcomeSchema>;
 
 /**
  * How sensitive an ingested page is. Stored on every chunk; a request only
- * retrieves chunks its role is cleared for.
+ * retrieves chunks its role is cleared for. Ordered from least to most
+ * restricted.
  */
 export const ClassificationSchema = z.enum([
   'public',
@@ -104,9 +105,15 @@ export const DocsRoleSchema = z.enum(['guest', 'employee', 'admin']);
 export type DocsRole = z.infer<typeof DocsRoleSchema>;
 
 export const IngestPagesInputSchema = z.object({
-  urls: z.array(HttpUrlSchema).min(1).max(20),
-  /** Applies to every page in the request. Public docs are the default. */
-  classification: ClassificationSchema.default('public'),
+  urls: z
+    .array(HttpUrlSchema)
+    .min(1, 'Add at least one URL.')
+    .max(20, 'Add at most 20 URLs at a time.'),
+  /**
+   * Applies to every page in the request. Left out, a page already in the
+   * index keeps its classification and a new one is public.
+   */
+  classification: ClassificationSchema.optional(),
 });
 export type IngestPagesInput = z.infer<typeof IngestPagesInputSchema>;
 
@@ -127,7 +134,11 @@ export type IngestPagesResult = z.infer<typeof IngestPagesResultSchema>;
 // triage-request
 
 export const TriageInputSchema = z.object({
-  message: z.string().trim().min(1).max(2000),
+  message: z
+    .string()
+    .trim()
+    .min(1, 'Enter a message.')
+    .max(2000, 'Keep the message to 2,000 characters.'),
 });
 export type TriageInput = z.infer<typeof TriageInputSchema>;
 
@@ -168,8 +179,10 @@ export const TriageReviewRequestSchema = z.object({
   suggestedRoute: TriageRouteSchema.nullable(),
   reason: z.string(),
   classification: TriageClassificationSchema,
-  /** The URL found in the message, if any. */
+  /** The URL found in the message, or the one that was just tried. */
   url: z.string().nullable(),
+  /** Why the reviewer's URL couldn't be read, when the run asks again. */
+  urlError: z.string().nullable().default(null),
 });
 export type TriageReviewRequest = z.infer<typeof TriageReviewRequestSchema>;
 
@@ -199,7 +212,7 @@ export type TriageResult = z.infer<typeof TriageResultSchema>;
 
 /**
  * How a docs-assistant run ended. `resolved`: answered from the docs with a
- * source. `escalated`: needs a person or another source (the docs don't
+ * source, or carried out a memory request. `escalated`: needs a person or another source (the docs don't
  * cover it, or a safety guard stopped it). `failed`: errored, hit a limit
  * (steps, spend, repeated tool failure) or gave no usable answer.
  */
@@ -224,7 +237,7 @@ export const DocsAssistantRunReportSchema = z.object({
   window: z.object({ start: z.iso.datetime(), end: z.iso.datetime() }),
   runs: z.number().int(),
   outcomes: z.record(RunOutcomeSchema, z.number().int()),
-  /** Estimated USD, including guard and detector model calls in the run. */
+  /** Estimated USD, including guard and reranker model calls in the run. */
   cost: z.object({
     total: z.number(),
     perRun: z.number().nullable(),

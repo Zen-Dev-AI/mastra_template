@@ -6,6 +6,7 @@ import {
 } from '@repo/contracts/mastra';
 import { z } from 'zod';
 import { extractPageText } from '../lib/page-text';
+import { publicFetch } from '../lib/public-fetch';
 
 const MAX_PAGE_CHARS = 20_000;
 const FETCH_TIMEOUT_MS = 10_000;
@@ -17,6 +18,35 @@ export const pageSchema = z.object({
   truncated: z.boolean(),
 });
 
+/** Downloads a page and extracts its text, or throws with the reason. */
+export async function loadPage(
+  url: string,
+): Promise<z.infer<typeof pageSchema>> {
+  // The URL comes from a user, so private addresses are refused.
+  const response = await publicFetch(url, {
+    headers: { accept: 'text/html, text/plain;q=0.9' },
+    signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+  });
+  if (!response.ok) {
+    throw new Error(`Fetching ${url} failed: ${response.status}`);
+  }
+
+  const contentType = response.headers.get('content-type') ?? '';
+  if (!/text\/(html|plain)/i.test(contentType)) {
+    throw new Error(`Unsupported content type: ${contentType || 'none'}`);
+  }
+
+  const { title, text, truncated } = extractPageText(
+    await response.text(),
+    MAX_PAGE_CHARS,
+  );
+  if (!text) {
+    throw new Error(`No readable text at ${url}`);
+  }
+
+  return { url: response.url || url, title, text, truncated };
+}
+
 export const fetchPage = createStep({
   id: 'fetch-page',
   description: 'Downloads the page and extracts its title and plain text.',
@@ -24,31 +54,7 @@ export const fetchPage = createStep({
   outputSchema: pageSchema,
   // Network calls fail transiently: retry just this step.
   retries: 3,
-  execute: async ({ inputData }) => {
-    const response = await fetch(inputData.url, {
-      headers: { accept: 'text/html, text/plain;q=0.9' },
-      redirect: 'follow',
-      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
-    });
-    if (!response.ok) {
-      throw new Error(`Fetching ${inputData.url} failed: ${response.status}`);
-    }
-
-    const contentType = response.headers.get('content-type') ?? '';
-    if (!/text\/(html|plain)/i.test(contentType)) {
-      throw new Error(`Unsupported content type: ${contentType || 'none'}`);
-    }
-
-    const { title, text, truncated } = extractPageText(
-      await response.text(),
-      MAX_PAGE_CHARS,
-    );
-    if (!text) {
-      throw new Error(`No readable text at ${inputData.url}`);
-    }
-
-    return { url: response.url || inputData.url, title, text, truncated };
-  },
+  execute: async ({ inputData }) => loadPage(inputData.url),
 });
 
 export const summarize = createStep({

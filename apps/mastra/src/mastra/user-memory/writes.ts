@@ -10,6 +10,7 @@ import {
   MAX_CORRECTIONS,
   MAX_TOPICS,
   type UserMemory,
+  type UserMemoryCorrection,
 } from './schema';
 import { type UserMemoryStore, updateUserMemory } from './store';
 
@@ -24,12 +25,18 @@ export interface MemoryWriteContext {
 }
 
 export type MemoryWriteResult =
-  | { saved: true }
-  | { saved: false; reason: string };
+  /** `note` is something the agent has to tell the user about the write. */
+  { saved: true; note?: string } | { saved: false; reason: string };
 
 export interface PreferencesChange {
   answerLength?: AnswerLength;
   answerFormat?: AnswerFormat;
+  /**
+   * What the user asked for that the two settings can't express ("at most
+   * two sentences, no code"). Kept as a `style` correction, so it is
+   * recalled word for word next to the settings.
+   */
+  styleDetail?: string;
   addTopics?: string[];
   removeTopics?: string[];
 }
@@ -44,6 +51,16 @@ export async function savePreferences(
     const verdict = await context.check(topic);
     if (!verdict.ok) {
       return { saved: false, reason: `Topic not saved: ${verdict.reason}` };
+    }
+  }
+  const styleDetail = change.styleDetail?.trim();
+  if (styleDetail) {
+    const verdict = await context.check(styleDetail);
+    if (!verdict.ok) {
+      return {
+        saved: false,
+        reason: `Preference not saved: ${verdict.reason}`,
+      };
     }
   }
 
@@ -67,6 +84,12 @@ export async function savePreferences(
       },
       // Newest last; the oldest drop off past the cap.
       interests: [...kept, ...added].slice(-MAX_TOPICS),
+      corrections: styleDetail
+        ? withCorrection(
+            memory.corrections,
+            newCorrection({ kind: 'style', statement: styleDetail }, context),
+          )
+        : memory.corrections,
     } satisfies UserMemory;
   });
   return { saved: true };
@@ -75,6 +98,34 @@ export async function savePreferences(
 export interface CorrectionInput {
   kind: CorrectionKind;
   statement: string;
+}
+
+function newCorrection(
+  { kind, statement }: CorrectionInput,
+  context: MemoryWriteContext,
+): UserMemoryCorrection {
+  return {
+    id: (context.newId ?? randomUUID)(),
+    kind,
+    statement,
+    classification: classificationForWrite(context.role),
+    recordedAt: (context.now?.() ?? new Date()).toISOString(),
+  };
+}
+
+/**
+ * Adds a correction, newest last. The same statement again replaces the old
+ * one instead of piling up, and the oldest drop off past the cap.
+ */
+function withCorrection(
+  corrections: UserMemoryCorrection[],
+  correction: UserMemoryCorrection,
+): UserMemoryCorrection[] {
+  const statement = correction.statement.toLowerCase();
+  return [
+    ...corrections.filter((c) => c.statement.toLowerCase() !== statement),
+    correction,
+  ].slice(-MAX_CORRECTIONS);
 }
 
 /** Records a correction the user gave, in structured form. */
@@ -88,30 +139,22 @@ export async function recordCorrection(
     return { saved: false, reason: `Correction not saved: ${verdict.reason}` };
   }
 
-  const correction = {
-    id: (context.newId ?? randomUUID)(),
-    kind: input.kind,
-    statement,
-    classification: classificationForWrite(context.role),
-    recordedAt: (context.now?.() ?? new Date()).toISOString(),
-  };
+  const correction = newCorrection({ kind: input.kind, statement }, context);
   await updateUserMemory(context.store, context.userId, (memory) => ({
     ...memory,
-    corrections: [
-      // The same statement again replaces the old one instead of piling up.
-      ...memory.corrections.filter(
-        (c) => c.statement.toLowerCase() !== statement.toLowerCase(),
-      ),
-      correction,
-    ].slice(-MAX_CORRECTIONS),
+    corrections: withCorrection(memory.corrections, correction),
   }));
   return { saved: true };
 }
 
-/** Forgets everything stored about the user. */
+/** What forgetting doesn't cover, so the agent never claims it does. */
+export const FORGET_NOTE =
+  'Deleted: preferences, topics and corrections. Not deleted: saved chat messages, including this conversation. Tell the user both.';
+
+/** Forgets the user's memory record. Chat history is separate and stays. */
 export async function forgetUserMemory(
   context: Pick<MemoryWriteContext, 'userId' | 'store'>,
 ): Promise<MemoryWriteResult> {
   await updateUserMemory(context.store, context.userId, emptyUserMemory);
-  return { saved: true };
+  return { saved: true, note: FORGET_NOTE };
 }

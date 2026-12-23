@@ -3,7 +3,9 @@ import type { MemoryWriteCheck } from './guard';
 import { emptyUserMemory, MAX_CORRECTIONS } from './schema';
 import { loadUserMemory, userMemoryResourceId } from './store';
 import { allowAll, inMemoryUserMemoryStore } from './test-fixtures';
+import { renderRecalledMemory } from './policy';
 import {
+  FORGET_NOTE,
   forgetUserMemory,
   type MemoryWriteContext,
   recordCorrection,
@@ -181,7 +183,46 @@ describe('the store', () => {
       { answerLength: 'short', addTopics: ['rag'] },
       context,
     );
-    await forgetUserMemory(context);
+    const result = await forgetUserMemory(context);
+    const { memory } = await loadUserMemory(context.store, 'user-1');
+    expect(memory).toEqual(emptyUserMemory());
+    // Chat history is a separate store: the agent is told it stays.
+    expect(result).toEqual({ saved: true, note: FORGET_NOTE });
+    expect(FORGET_NOTE).toMatch(/not deleted: saved chat messages/i);
+  });
+
+  it('keeps the detail of a preference the settings cannot express', async () => {
+    const context = await writer();
+    const change = {
+      answerLength: 'short',
+      styleDetail: 'At most two sentences, and no code.',
+    } as const;
+    await savePreferences(change, context);
+    await savePreferences(change, context); // said again: not stored twice
+
+    const { memory } = await loadUserMemory(context.store, 'user-1');
+    expect(memory.preferences.answerLength).toBe('short');
+    expect(memory.corrections).toEqual([
+      expect.objectContaining({
+        kind: 'style',
+        statement: 'At most two sentences, and no code.',
+      }),
+    ]);
+    expect(renderRecalledMemory(memory)).toContain(
+      '- At most two sentences, and no code.',
+    );
+  });
+
+  it('checks the detail before storing any of the change', async () => {
+    const context = await writer({
+      check: async () => ({ ok: false, reason: 'PII', guard: 'test' }),
+    });
+    expect(
+      await savePreferences(
+        { answerLength: 'short', styleDetail: 'Sign with jane@example.com' },
+        context,
+      ),
+    ).toMatchObject({ saved: false });
     const { memory } = await loadUserMemory(context.store, 'user-1');
     expect(memory).toEqual(emptyUserMemory());
   });

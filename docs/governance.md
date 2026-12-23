@@ -6,13 +6,15 @@ Every ingested page has a classification, and every docs search is limited to wh
 
 The `ingest-pages` workflow takes an optional `classification` for all the URLs in the request:
 
-| Classification | Meaning                                                   |
-| -------------- | --------------------------------------------------------- |
-| `public`       | Safe for anyone. The default (the corpus is public docs). |
-| `internal`     | Employees only.                                           |
-| `confidential` | Admins only.                                              |
+| Classification | Meaning                                      |
+| -------------- | -------------------------------------------- |
+| `public`       | Safe for anyone. The default for a new page. |
+| `internal`     | Employees only.                              |
+| `confidential` | Admins only.                                 |
 
-It is stored on every chunk's metadata, next to `url`, `topic` and `section`, with a btree index. To change a page's classification, ingest it again: re-ingesting replaces the page's chunks.
+It is stored on every chunk's metadata, next to `url`, `topic` and `section`, with a btree index.
+
+Re-ingesting a page replaces its chunks but keeps its classification, so refreshing an internal page can't make it public by accident (`classificationFor` in `apps/mastra/src/mastra/lib/docs-pages.ts`). To change the classification, ingest the page again and send the new one:
 
 ```json
 {
@@ -21,7 +23,7 @@ It is stored on every chunk's metadata, next to `url`, `topic` and `section`, wi
 }
 ```
 
-The web app's ingest form doesn't send a classification, so pages added there are `public`.
+The web app's ingest form doesn't send a classification: a new page added there is `public`, and an existing one keeps what it has.
 
 ## Roles
 

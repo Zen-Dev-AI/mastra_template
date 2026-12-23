@@ -57,6 +57,7 @@ export class BlockInjectedPassages implements Processor<'block-injected-passages
     result,
     abort,
     requestContext,
+    tracingContext,
   }: ProcessToolResultArgs) {
     if (!this.toolNames.has(toolName)) {
       return;
@@ -77,6 +78,9 @@ export class BlockInjectedPassages implements Processor<'block-injected-passages
           throw new PassageFlagged();
         },
         requestContext,
+        // Without it the detector's model call is missing from the trace,
+        // and from the run's cost.
+        tracingContext,
       });
     } catch (error) {
       if (flagged === undefined) {

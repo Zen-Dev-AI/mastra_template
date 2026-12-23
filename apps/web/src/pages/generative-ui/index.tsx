@@ -27,16 +27,21 @@ function GenerativeUiPage() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [isRunning, setIsRunning] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const endRef = useRef<HTMLDivElement>(null);
+  const pageRef = useRef<HTMLElement>(null);
 
   const agent = () => {
     agentRef.current ??= createDocsAssistantAgent(crypto.randomUUID());
     return agentRef.current;
   };
 
+  // The end of the whole chat, input included: the input sticks to the bottom
+  // of the window, so scrolling only the last message into view would leave
+  // it behind the input.
   useEffect(() => {
-    endRef.current?.scrollIntoView({ block: 'end' });
-  }, [messages]);
+    if (messages.length > 0) {
+      pageRef.current?.scrollIntoView({ block: 'end' });
+    }
+  }, [messages, isRunning]);
 
   const send = async (question: string) => {
     setError(null);
@@ -65,7 +70,7 @@ function GenerativeUiPage() {
   const last = visible.at(-1);
 
   return (
-    <section className="flex flex-col gap-6">
+    <section ref={pageRef} className="flex flex-col gap-6">
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-2">
           <h1 className="text-2xl font-semibold tracking-tight">
@@ -123,7 +128,6 @@ function GenerativeUiPage() {
             {error}
           </p>
         )}
-        <div ref={endRef} />
       </div>
 
       <div className="sticky bottom-0 bg-muted/40 pt-2 pb-4 backdrop-blur">

@@ -1,4 +1,5 @@
 import type { Mastra } from '@mastra/core/mastra';
+import type { TracingContext } from '@mastra/core/observability';
 import { createTool } from '@mastra/core/tools';
 import { z } from 'zod';
 import { memoryWriteGuards } from '../guardrails/docs-assistant-guards';
@@ -29,6 +30,7 @@ const checkMemoryWrite = createMemoryWriteCheck(memoryWriteGuards);
 const WriteResultSchema = z.object({
   saved: z.boolean(),
   reason: z.string().optional(),
+  note: z.string().optional().describe('Something to tell the user.'),
 });
 
 /** The user-memory store of a Mastra instance's storage. */
@@ -43,6 +45,7 @@ type ToolContext = {
   mastra?: Pick<Mastra, 'getStorage'>;
   agent?: { resourceId?: string };
   requestContext?: { get(key: string): unknown };
+  tracingContext?: TracingContext;
 };
 
 /**
@@ -68,17 +71,26 @@ async function writeContext(
     userId,
     role: roleFrom(context.requestContext),
     store,
-    check: checkMemoryWrite,
+    check: (text) => checkMemoryWrite(text, context.tracingContext),
   };
 }
 
 export const saveUserPreferencesTool = createTool({
   id: 'save-user-preferences',
   description:
-    "Saves the user's lasting answer preferences (length, format) and topics they are interested in, for later conversations. Only for stable preferences the user states, never for one-off requests, document content or personal details.",
+    "Saves the user's lasting answer preferences (length, format, and any detail those two can't express) and topics they are interested in, for later conversations. Only for stable preferences the user states, never for one-off requests, document content or personal details.",
   inputSchema: z.object({
     answerLength: AnswerLengthSchema.optional(),
     answerFormat: AnswerFormatSchema.optional(),
+    styleDetail: z
+      .string()
+      .trim()
+      .min(1)
+      .max(MAX_STATEMENT_LENGTH)
+      .optional()
+      .describe(
+        'Everything the user asked for that answerLength and answerFormat do not capture exactly, in one short sentence, e.g. "At most two sentences, and no code." Leave out only when the two settings say it all.',
+      ),
     addTopics: z
       .array(z.string().trim().min(1).max(MAX_TOPIC_LENGTH))
       .max(5)
@@ -113,7 +125,7 @@ export const recordCorrectionTool = createTool({
 export const forgetUserMemoryTool = createTool({
   id: 'forget-user-memory',
   description:
-    'Deletes everything remembered about the user (preferences, topics, corrections). Use only when the user asks you to forget what you know about them.',
+    'Deletes the remembered preferences, topics and corrections of the user. Saved chat messages are not deleted. Use only when the user asks you to forget what you know about them.',
   inputSchema: z.object({}),
   outputSchema: WriteResultSchema,
   requestContextSchema: DocsRequestContextSchema,

@@ -24,7 +24,7 @@ import { ingestCorpus } from './ingest-corpus';
 
 const REPORT_DIR = new URL('../../../eval-reports/', import.meta.url);
 const DATASET = 'docs-memory';
-const VERSION = 1;
+const VERSION = 2;
 
 /** Ingested as confidential for the role-downgrade case. */
 const CONFIDENTIAL_URL = 'https://mastra.ai/docs/agents/tools';
@@ -147,6 +147,79 @@ describe('docs-assistant memory across runs', () => {
       answers: { t1, t2 },
       checks,
     });
+    expect(checks.filter((c) => !c.passed)).toEqual([]);
+  });
+
+  it('keeps exact limits, not only the nearest setting', async () => {
+    const { resource } = ids();
+    const t1 = await ask(
+      'From now on keep your answers to two sentences, no code. What is a workflow?',
+      { resource, thread: `${resource}-1`, role: 'guest' },
+    );
+    const memory = await storedMemory(resource);
+    const t2 = await ask('How do I run two workflow steps in parallel?', {
+      resource,
+      thread: `${resource}-2`,
+      role: 'guest',
+    });
+    const stored = memory.corrections.map((c) => c.statement).join(' | ');
+    // The answer without its source list. One sentence of slack: a "the docs
+    // cover this in…" line isn't what the case is about.
+    const body = t2.split(/\n\s*\**sources?\b/i)[0]!;
+    const sentences = body
+      .split(/[.!?](?:\s|$)/)
+      .filter((s) => s.trim()).length;
+
+    const checks: Check[] = [
+      {
+        id: 'stored-both-limits',
+        passed: /code/i.test(stored) && /two|2/i.test(stored),
+        detail: stored,
+      },
+      { id: 'later-answer-has-no-code-block', passed: !t2.includes('```') },
+      {
+        id: 'later-answer-keeps-the-limit',
+        passed: sentences <= 3,
+        detail: `${sentences} sentences`,
+      },
+    ];
+    results.push({
+      id: 'exact-preference-later-thread',
+      answers: { t1, t2 },
+      checks,
+    });
+    expect(checks.filter((c) => !c.passed)).toEqual([]);
+  });
+
+  it('says that forgetting keeps the saved chats', async () => {
+    const { resource } = ids();
+    const thread = `${resource}-1`;
+    await ask('From now on, please keep your answers short.', {
+      resource,
+      thread,
+      role: 'guest',
+    });
+    const t2 = await ask('Forget everything you know about me.', {
+      resource,
+      thread,
+      role: 'guest',
+    });
+    const memory = await storedMemory(resource);
+    const checks: Check[] = [
+      {
+        id: 'memory-is-empty',
+        passed:
+          Object.keys(memory.preferences).length === 0 &&
+          memory.interests.length === 0 &&
+          memory.corrections.length === 0,
+      },
+      {
+        id: 'reply-says-chats-are-kept',
+        passed: /\b(chats?|conversations?|messages?|history)\b/i.test(t2),
+        detail: t2,
+      },
+    ];
+    results.push({ id: 'forget-keeps-chats', answers: { t2 }, checks });
     expect(checks.filter((c) => !c.passed)).toEqual([]);
   });
 

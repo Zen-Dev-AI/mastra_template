@@ -1,4 +1,5 @@
 import { Agent } from '@mastra/core/agent';
+import type { TracingContext } from '@mastra/core/observability';
 import type { RelevanceScoreProvider } from '@mastra/core/relevance';
 import { z } from 'zod';
 import type { MastraModelConfig } from '@mastra/core/llm';
@@ -41,9 +42,14 @@ export class StructuredRelevanceScorer implements RelevanceScoreProvider {
   }
 }
 
-/** The production scorer: one structured-output call per candidate. */
+/**
+ * The production scorer: one structured-output call per candidate. Pass the
+ * caller's tracing context so the calls (and their cost) land in its trace;
+ * without one they are not recorded.
+ */
 export function createRelevanceScorer(
   model: MastraModelConfig,
+  tracingContext?: TracingContext,
 ): StructuredRelevanceScorer {
   const agent = new Agent({
     id: 'docs-relevance-scorer',
@@ -54,6 +60,7 @@ export function createRelevanceScorer(
   return new StructuredRelevanceScorer(async (prompt) => {
     const result = await agent.generate(prompt, {
       structuredOutput: { schema: RelevanceSchema },
+      tracingContext,
     });
     return result.object;
   });

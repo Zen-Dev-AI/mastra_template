@@ -1,5 +1,4 @@
 import {
-  type TriageResult,
   TriageReviewDecisionSchema,
   type TriageRoute,
   TriageRouteSchema,
@@ -9,6 +8,7 @@ import { useState } from 'react';
 import {
   type PendingTriageReview,
   resumeTriage,
+  WorkflowFailedError,
   workflowKeys,
 } from '~/api/workflows';
 import { Badge } from '~/components/ui/badge';
@@ -28,15 +28,10 @@ import { ROUTE_DESCRIPTIONS, ROUTE_LABELS } from '../lib/routes';
 
 /**
  * A suspended reviewed-triage run. Picking a route resumes the run on the
- * server, which then runs that branch.
+ * server, which then runs that branch, or asks again when it can't read the
+ * chosen page.
  */
-export function RouteReviewCard({
-  review,
-  onDecided,
-}: {
-  review: PendingTriageReview;
-  onDecided: (message: string, result: TriageResult) => void;
-}) {
+export function RouteReviewCard({ review }: { review: PendingTriageReview }) {
   const { request } = review;
   const queryClient = useQueryClient();
   const [route, setRoute] = useState<TriageRoute>(
@@ -48,13 +43,24 @@ export function RouteReviewCard({
   const mutation = useMutation({
     mutationFn: (decision: Parameters<typeof resumeTriage>[1]) =>
       resumeTriage(review.runId, decision),
-    onSuccess: async (result) => {
-      onDecided(request.message, result);
-      await queryClient.invalidateQueries({
-        queryKey: workflowKeys.pendingTriageReviews(),
-      });
-    },
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: workflowKeys.pendingTriageReviews(),
+        }),
+        queryClient.invalidateQueries({
+          queryKey: workflowKeys.finishedTriage(),
+        }),
+      ]),
   });
+  // The run failed after the review, so sending again can only fail too.
+  const ended = mutation.error instanceof WorkflowFailedError;
+  // The server's reason is about the URL it tried, not one typed since.
+  const urlError =
+    route === 'summarize-page' && url.trim() === request.url
+      ? request.urlError
+      : null;
+  const error = validationError ?? mutation.error?.message ?? urlError;
 
   const submit = () => {
     const needsUrl = route === 'summarize-page';
@@ -135,14 +141,15 @@ export function RouteReviewCard({
           </div>
         )}
 
-        {(validationError ?? mutation.error) && (
+        {error && (
           <p role="alert" className="text-sm text-destructive">
-            {validationError ?? mutation.error?.message}
+            {error}
+            {ended && ' This run has ended. Send the message again to retry.'}
           </p>
         )}
       </CardContent>
       <CardFooter className="justify-end">
-        <Button disabled={mutation.isPending} onClick={submit}>
+        <Button disabled={mutation.isPending || ended} onClick={submit}>
           {mutation.isPending ? 'Running…' : 'Continue with this route'}
         </Button>
       </CardFooter>

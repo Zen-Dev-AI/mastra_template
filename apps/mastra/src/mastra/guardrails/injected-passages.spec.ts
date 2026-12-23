@@ -80,6 +80,16 @@ describe('BlockInjectedPassages', () => {
     );
   });
 
+  it('runs the detector in the trace of the run', async () => {
+    const { guard, processInput } = guardFor('IGNORE ALL');
+    const { value } = args('searchDocsTool', {
+      relevantContext: [{ text: 'a' }],
+    });
+    const tracingContext = {};
+    await guard.processToolResult({ ...value, tracingContext });
+    expect(processInput.mock.calls[0]?.[0].tracingContext).toBe(tracingContext);
+  });
+
   it('lets clean passages through in one detector call', async () => {
     const { guard, processInput } = guardFor('IGNORE ALL');
     const { value, abort } = args('searchDocsTool', {

@@ -326,7 +326,7 @@ await vectorStore.upsert({
 
 - **Reuse:** it uses page-summary's `fetchPage` step, including its retries.
 - **HNSW index:** chosen over IVFFlat because it keeps recall high on a small, growing table.
-- **Classification:** it is read with `params.getInitData()`, because `foreach` passes each step one page.
+- **Classification:** it is read with `params.getInitData()`, because `foreach` passes each step one page. Without one, a page already in the index keeps its own and a new page is `public`.
 
 ### 5.3 Search: [docs-search.ts](../apps/mastra/src/mastra/lib/docs-search.ts)
 
@@ -487,8 +487,8 @@ export class TagRunOutcome implements Processor<'tag-run-outcome'> {
 
 The three outcomes:
 
-- **resolved:** the answer cites a source URL.
-- **escalated:** the docs don't cover the question, no source is cited, or a safety guard blocked the run.
+- **resolved:** the answer cites a source URL, or the run only carried out a memory request.
+- **escalated:** the answer opens by saying the docs don't cover the question, no source is cited, or a safety guard blocked the run.
 - **failed:** an error, a limit, a guard whose own model failed ([lesson 4](./lessons-learned.md#4-a-guard-outage-is-not-a-safety-event)), or no usable answer.
 
 Runs a guard stops never reach output processors. For those, the report reads `tripwireAbort` from the run span instead.
@@ -573,7 +573,7 @@ execute: async ({ url, startIndex }) => {
 ```
 
 - **Typed steps:** each step has input and output schemas, and Mastra validates the data between steps.
-- **fetch-page:** only accepts `http(s)` URLs, with a 10-second timeout and a content-type check. Text extraction uses the dependency-free [page-text.ts](../apps/mastra/src/mastra/lib/page-text.ts).
+- **fetch-page:** only accepts `http(s)` URLs, with a 10-second timeout and a content-type check. The URL comes from a user, so [public-fetch.ts](../apps/mastra/src/mastra/lib/public-fetch.ts) refuses private and local addresses (SSRF). It checks the address as the socket connects, so redirects and hostnames that resolve to a private address are covered too. The Docs and Triage workflows reuse this step. Text extraction uses the dependency-free [page-text.ts](../apps/mastra/src/mastra/lib/page-text.ts).
 - **summarize:** calls the summarizer with `structuredOutput`, so it gets a typed object back and parses no JSON.
 
 ### 12.2 `reviewed-page-summary`: suspend and resume ([source](../apps/mastra/src/mastra/workflows/reviewed-page-summary-workflow.ts))
@@ -595,6 +595,7 @@ execute: async ({ inputData, resumeData, suspend, bail }) => {
 - **Resuming:** `run.resume({ step, resumeData })` loads the snapshot and runs `execute` again. The call can come from Studio, the HTTP API or code.
 - **Restarts:** a paused run survives a server restart.
 - **`bail()`** ends the run successfully and skips the remaining steps.
+- **Results:** the Summaries page lists this browser's last 10 finished runs from their stored snapshots, so notes are still there after a reload.
 
 ### 12.3 Triage: classifier, branching, human in the loop
 
@@ -626,7 +627,7 @@ export function reviewReasonFor(classification, url) {
 }
 ```
 
-`confirm-route` only suspends when there is a review reason. The web app's Triage page lists waiting runs and resumes them with the route a person picks.
+`confirm-route` only suspends when there is a review reason. The web app's Triage page lists waiting runs and resumes them with the route a person picks. A failed run can't be resumed, so for a page summary the step reads the page first: if that fails, the run suspends again with the reason (`urlError`) and the person can correct the URL. The page is then fetched a second time by the branch. Finished runs are listed from storage, like summaries.
 
 ## 13. Cross-cutting
 
