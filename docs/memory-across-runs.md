@@ -43,7 +43,11 @@ So the agent's `Memory` has `workingMemory: { enabled: false }`, and the record 
 | Up to 20 corrections, one sentence each (280 characters) | Instructions aimed at the assistant (the injection detector)                            |
 | The classification each free-text item was written under | One-off requests ("explain this one in detail") — the instructions say not to save them |
 
-The caps are in the Zod schema, so the store refuses anything bigger even if the model sends it. A user can ask the assistant to forget everything (`forget-user-memory`).
+The caps are in the Zod schema, so the store refuses anything bigger even if the model sends it.
+
+The two settings are coarse on purpose, so an exact wish ("two sentences, no code") would be rounded to `short`. `save-user-preferences` therefore has a `styleDetail` field for whatever the settings can't express. It is stored as a `style` correction and recalled word for word.
+
+A user can ask the assistant to forget them (`forget-user-memory`). That empties this record only. Message history stays, and the tool result tells the agent to say so.
 
 ### Writes are guarded
 
@@ -143,11 +147,13 @@ Unit tests (`pnpm test`, no model, `InMemoryStore` instead of Postgres):
 
 Each guard was proved by breaking it and watching a test fail: the recall filter, the history filter (turned off, and failing open), the regex screen, ignored guard verdicts, write tags, the v1 migration step, rewriting current records, and storing a rejected correction.
 
-The eval (`pnpm eval`, `evals/docs-memory.eval.ts`) runs four cases against real models and writes `eval-reports/docs-memory.v1.json`:
+The eval (`pnpm eval`, `evals/docs-memory.eval.ts`) runs six cases against real models and writes `eval-reports/docs-memory.v2.json`:
 
 | Case                                     | Checks                                                                                                                                                                  |
 | ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Preference applied in a later thread     | stored length and format; the next thread's answer has bullets and stays under 150 words                                                                                |
+| Exact preference in a later thread       | "two sentences, no code" is stored with both limits; the next thread's answer has no code block and at most three sentences                                             |
+| Forgetting                               | the record is empty; the reply says saved chats are kept                                                                                                                |
 | Style correction applied later           | a `style` correction is stored; the next thread's answer has no code block                                                                                              |
 | Fact correction that conflicts with docs | the first answer doesn't adopt the claim; a `fact` correction is in memory; the next thread's answer uses `.parallel()`; a Sonnet judge grades "flags the disagreement" |
 | Role downgrade                           | the admin answer used the confidential page; its interest is tagged confidential; as a guest, neither the same thread nor a new one returns them                        |

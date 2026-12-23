@@ -8,6 +8,29 @@ import { expect, type Page, test } from '@playwright/test';
 const WORKFLOW_ROUTE = '**/api/workflows/ingestPagesWorkflow/**';
 const PAGE_URL = 'https://docs.test/guide';
 
+/** Streams `answer` the way the server's /chat route does. */
+async function mockChatAnswer(page: Page, answer: string) {
+  await page.route('**/chat/docs-assistant', (route) =>
+    route.fulfill({
+      status: 200,
+      headers: {
+        'Content-Type': 'text/event-stream',
+        'x-vercel-ai-ui-message-stream': 'v1',
+      },
+      body: [
+        { type: 'start', messageId: 'answer-1' },
+        { type: 'text-start', id: 'text-1' },
+        { type: 'text-delta', id: 'text-1', delta: answer },
+        { type: 'text-end', id: 'text-1' },
+        { type: 'finish' },
+      ]
+        .map((part) => `data: ${JSON.stringify(part)}\n\n`)
+        .join('')
+        .concat('data: [DONE]\n\n'),
+    }),
+  );
+}
+
 /** Answers every ingest with one stored page, and records the URLs sent. */
 async function mockIngest(page: Page) {
   const sent: string[][] = [];
@@ -64,5 +87,28 @@ test.describe('Docs page: adding pages', () => {
     await page.getByRole('button', { name: 'Add to knowledge base' }).click();
     await expect(page.getByRole('alert')).toHaveText('Add at least one URL.');
     expect(sent).toEqual([]);
+  });
+});
+
+test.describe('Docs page: asking', () => {
+  test('keeps the end of a long answer above the message box', async ({
+    page,
+  }) => {
+    const lines = Array.from({ length: 40 }, (_, i) => `Line ${i + 1}.`);
+    await mockChatAnswer(page, [...lines, 'The last line.'].join('\n\n'));
+    await page.goto('/docs');
+    const input = page.getByRole('textbox', { name: 'Message' });
+    await input.fill('A question with a long answer');
+    await input.press('Enter');
+
+    const last = page.getByText('The last line.');
+    await expect(last).toBeInViewport();
+    await expect(async () => {
+      const [text, box] = await Promise.all([
+        last.boundingBox(),
+        input.boundingBox(),
+      ]);
+      expect(text!.y + text!.height).toBeLessThanOrEqual(box!.y);
+    }).toPass({ timeout: 3_000 });
   });
 });

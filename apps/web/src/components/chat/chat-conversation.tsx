@@ -52,13 +52,18 @@ export function ChatConversation({
   });
 
   const isBusy = status === 'submitted' || status === 'streaming';
-  const endRef = useRef<HTMLDivElement>(null);
+  // The end of the whole chat, input included: the input sticks to the bottom
+  // of the window, so scrolling only the last message into view would leave
+  // it behind the input.
+  const chatRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    endRef.current?.scrollIntoView({ block: 'end' });
-  }, [messages]);
+    if (messages.length > 0) {
+      chatRef.current?.scrollIntoView({ block: 'end' });
+    }
+  }, [messages, status]);
 
   return (
-    <div className="flex flex-col gap-4">
+    <div ref={chatRef} className="flex flex-col gap-4">
       <div data-testid="chat-messages" className="flex flex-col gap-6">
         {messages.length === 0 && emptyState}
         {messages.map((message, index) => (
@@ -78,7 +83,6 @@ export function ChatConversation({
             {getErrorMessage(error)}
           </p>
         )}
-        <div ref={endRef} />
       </div>
 
       <div className="sticky bottom-0 bg-muted/40 pt-2 pb-4 backdrop-blur">

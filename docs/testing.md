@@ -79,7 +79,7 @@ It runs five eval files, one at a time (each one re-ingests the corpus):
 
 The docs assistant eval asks each question, scores the answers and fails unless the verdict is `passed`. A judge below its threshold gives the verdict `scored`, which also fails. The full result, with each item's answer and scores, is written to `apps/mastra/eval-reports/docs-assistant-golden.v<version>.json` (git-ignored). Scores are also stored in `mastra.mastra_scorers` with source `TEST` (and as observability score events in `mastra.mastra_score_events`), and show in Studio under the scorers.
 
-The retrieval and baseline results go to `eval-reports/retrieval.v<version>.json` and `eval-reports/docs-baseline.v<version>.json`. The memory eval (`docs-memory.eval.ts`, [details](./memory-across-runs.md#tests)) writes `eval-reports/docs-memory.v1.json`. The generative UI eval (`docs-generative-ui.eval.ts`, [details](./generative-ui.md#tests-and-eval)) writes `eval-reports/docs-generative-ui.v1.json`.
+The retrieval and baseline results go to `eval-reports/retrieval.v<version>.json` and `eval-reports/docs-baseline.v<version>.json`. The memory eval (`docs-memory.eval.ts`, [details](./memory-across-runs.md#tests)) writes `eval-reports/docs-memory.v2.json`. The generative UI eval (`docs-generative-ui.eval.ts`, [details](./generative-ui.md#tests-and-eval)) writes `eval-reports/docs-generative-ui.v1.json`.
 
 Read the baseline report next to the docs assistant's. The relevancy judge only checks that an answer is on topic, so the baseline scores well there. The gap shows in coverage handling: without the docs, the model answers questions the docs don't cover, and it can't cite a source. Grounding and the gates are left out for the baseline, because it retrieves nothing.
 
