@@ -49,6 +49,7 @@ function expectOutput<T>(raw: unknown, schema: z.ZodType<T>): T {
 export const workflowKeys = {
   all: ['workflows'] as const,
   pendingReviews: () => [...workflowKeys.all, 'pending-reviews'] as const,
+  finishedSummaries: () => [...workflowKeys.all, 'finished-summaries'] as const,
   pendingTriageReviews: () =>
     [...workflowKeys.all, 'pending-triage-reviews'] as const,
 };
@@ -149,6 +150,71 @@ export const pendingReviewsQueryOptions = () =>
   queryOptions({
     queryKey: workflowKeys.pendingReviews(),
     queryFn: listPendingReviews,
+  });
+
+/** A finished page-summary or reviewed-page-summary run. */
+export type FinishedSummary = { runId: string; finishedAt: string } & (
+  | { kind: 'summary'; summary: PageSummary }
+  | { kind: 'outcome'; outcome: ReviewOutcome }
+);
+
+const MAX_FINISHED = 10;
+
+/** The finished runs of one workflow, with the result stored in each. */
+async function finishedRuns<T>(workflowId: string, schema: z.ZodType<T>) {
+  const { runs } = await mastraClient.getWorkflow(workflowId).runs({
+    status: 'success',
+    resourceId: getBrowserUserId(),
+    perPage: MAX_FINISHED,
+  });
+  const snapshotSchema = z.object({ result: schema });
+  return runs.flatMap((run) => {
+    const raw =
+      typeof run.snapshot === 'string'
+        ? (JSON.parse(run.snapshot) as unknown)
+        : run.snapshot;
+    const snapshot = snapshotSchema.safeParse(raw);
+    return snapshot.success
+      ? [
+          {
+            runId: run.runId,
+            finishedAt: new Date(run.updatedAt).toISOString(),
+            result: snapshot.data.result,
+          },
+        ]
+      : [];
+  });
+}
+
+/**
+ * This browser's latest finished summaries, newest first. They are read from
+ * the stored runs, so they are still there after a reload.
+ */
+export async function listFinishedSummaries(): Promise<FinishedSummary[]> {
+  const [summaries, outcomes] = await Promise.all([
+    finishedRuns(MastraWorkflowId.pageSummary, PageSummarySchema),
+    finishedRuns(MastraWorkflowId.reviewedPageSummary, ReviewOutcomeSchema),
+  ]);
+  return [
+    ...summaries.map(({ result, ...run }) => ({
+      ...run,
+      kind: 'summary' as const,
+      summary: result,
+    })),
+    ...outcomes.map(({ result, ...run }) => ({
+      ...run,
+      kind: 'outcome' as const,
+      outcome: result,
+    })),
+  ]
+    .sort((a, b) => b.finishedAt.localeCompare(a.finishedAt))
+    .slice(0, MAX_FINISHED);
+}
+
+export const finishedSummariesQueryOptions = () =>
+  queryOptions({
+    queryKey: workflowKeys.finishedSummaries(),
+    queryFn: listFinishedSummaries,
   });
 
 // ingest-pages

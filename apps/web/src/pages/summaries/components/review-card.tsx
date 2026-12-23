@@ -1,4 +1,4 @@
-import type { ReviewDecision, ReviewOutcome } from '@repo/contracts/mastra';
+import type { ReviewDecision } from '@repo/contracts/mastra';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import {
@@ -23,13 +23,7 @@ import { Textarea } from '~/components/ui/textarea';
  * A suspended reviewed-page-summary run. Approving (with an optional edited
  * summary) or rejecting resumes the run on the server.
  */
-export function ReviewCard({
-  review,
-  onDecided,
-}: {
-  review: PendingReview;
-  onDecided: (outcome: ReviewOutcome) => void;
-}) {
+export function ReviewCard({ review }: { review: PendingReview }) {
   const queryClient = useQueryClient();
   const [summary, setSummary] = useState(review.request.summary);
   const [comment, setComment] = useState('');
@@ -37,19 +31,23 @@ export function ReviewCard({
   const mutation = useMutation({
     mutationFn: (decision: ReviewDecision) =>
       resumeReview(review.runId, decision),
-    onSuccess: async (outcome) => {
-      onDecided(outcome);
-      await queryClient.invalidateQueries({
-        queryKey: workflowKeys.pendingReviews(),
-      });
-    },
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: workflowKeys.pendingReviews(),
+        }),
+        queryClient.invalidateQueries({
+          queryKey: workflowKeys.finishedSummaries(),
+        }),
+      ]),
   });
 
+  const empty = !summary.trim();
   const edited = summary.trim() !== review.request.summary.trim();
   const decide = (approved: boolean) =>
     mutation.mutate({
       approved,
-      summary: approved && edited && summary.trim() ? summary : undefined,
+      summary: approved && edited ? summary : undefined,
       comment: comment.trim() || undefined,
     });
 
@@ -76,7 +74,14 @@ export function ReviewCard({
             value={summary}
             onChange={(e) => setSummary(e.target.value)}
             rows={4}
+            aria-invalid={empty}
+            aria-describedby={empty ? `${summaryId}-error` : undefined}
           />
+          {empty && (
+            <p id={`${summaryId}-error`} className="text-sm text-destructive">
+              Write a summary to approve, or reject it.
+            </p>
+          )}
         </div>
         <div>
           <p className="mb-1 text-sm font-medium">Key points</p>
@@ -109,7 +114,10 @@ export function ReviewCard({
         >
           Reject
         </Button>
-        <Button disabled={mutation.isPending} onClick={() => decide(true)}>
+        <Button
+          disabled={mutation.isPending || empty}
+          onClick={() => decide(true)}
+        >
           {mutation.isPending ? 'Sending…' : 'Approve'}
         </Button>
       </CardFooter>

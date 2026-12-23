@@ -1,4 +1,4 @@
-import { PageUrlInputSchema, type PageSummary } from '@repo/contracts/mastra';
+import { PageUrlInputSchema } from '@repo/contracts/mastra';
 import { useForm } from '@tanstack/react-form';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { z } from 'zod';
@@ -10,42 +10,42 @@ import { Checkbox } from '~/components/ui/checkbox';
 import { Input } from '~/components/ui/input';
 import { Label } from '~/components/ui/label';
 
-const FormSchema = PageUrlInputSchema.extend({ review: z.boolean() });
+const FormSchema = z.object({
+  // Same rule as the workflow's input, with messages for people.
+  url: z
+    .string()
+    .trim()
+    .min(1, { error: 'Enter a page URL.', abort: true })
+    .refine((url) => PageUrlInputSchema.safeParse({ url }).success, {
+      error: 'Enter a full URL, starting with https://.',
+    }),
+  review: z.boolean(),
+});
 
 /**
  * Runs page-summary, or reviewed-page-summary when review is ticked. A
- * reviewed run suspends and shows up under "Waiting for your review".
+ * reviewed run suspends and shows up under "Waiting for your review"; a plain
+ * one goes straight to the results.
  */
-export function SummarizeForm({
-  onSummary,
-}: {
-  onSummary: (summary: PageSummary) => void;
-}) {
+export function SummarizeForm() {
   const queryClient = useQueryClient();
   const mutation = useMutation({
     mutationFn: async ({ url, review }: z.infer<typeof FormSchema>) => {
-      if (review) {
-        await startReview(url);
-        return null;
-      }
-      return summarizePage(url);
+      await (review ? startReview(url) : summarizePage(url));
     },
-    onSuccess: async (summary) => {
-      if (summary) {
-        onSummary(summary);
-      } else {
-        await queryClient.invalidateQueries({
-          queryKey: workflowKeys.pendingReviews(),
-        });
-      }
-    },
+    onSuccess: (_result, { review }) =>
+      queryClient.invalidateQueries({
+        queryKey: review
+          ? workflowKeys.pendingReviews()
+          : workflowKeys.finishedSummaries(),
+      }),
   });
 
   const form = useForm({
     defaultValues: { url: '', review: true },
     validators: { onSubmit: FormSchema },
     onSubmit: async ({ value }) => {
-      await mutation.mutateAsync(value);
+      await mutation.mutateAsync(FormSchema.parse(value));
       form.reset();
     },
   });

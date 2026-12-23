@@ -573,7 +573,7 @@ execute: async ({ url, startIndex }) => {
 ```
 
 - **Typed steps:** each step has input and output schemas, and Mastra validates the data between steps.
-- **fetch-page:** only accepts `http(s)` URLs, with a 10-second timeout and a content-type check. Text extraction uses the dependency-free [page-text.ts](../apps/mastra/src/mastra/lib/page-text.ts).
+- **fetch-page:** only accepts `http(s)` URLs, with a 10-second timeout and a content-type check. The URL comes from a user, so [public-fetch.ts](../apps/mastra/src/mastra/lib/public-fetch.ts) refuses private and local addresses (SSRF). It checks the address as the socket connects, so redirects and hostnames that resolve to a private address are covered too. The Docs and Triage workflows reuse this step. Text extraction uses the dependency-free [page-text.ts](../apps/mastra/src/mastra/lib/page-text.ts).
 - **summarize:** calls the summarizer with `structuredOutput`, so it gets a typed object back and parses no JSON.
 
 ### 12.2 `reviewed-page-summary`: suspend and resume ([source](../apps/mastra/src/mastra/workflows/reviewed-page-summary-workflow.ts))
@@ -595,6 +595,7 @@ execute: async ({ inputData, resumeData, suspend, bail }) => {
 - **Resuming:** `run.resume({ step, resumeData })` loads the snapshot and runs `execute` again. The call can come from Studio, the HTTP API or code.
 - **Restarts:** a paused run survives a server restart.
 - **`bail()`** ends the run successfully and skips the remaining steps.
+- **Results:** the Summaries page lists this browser's last 10 finished runs from their stored snapshots, so notes are still there after a reload.
 
 ### 12.3 Triage: classifier, branching, human in the loop
 

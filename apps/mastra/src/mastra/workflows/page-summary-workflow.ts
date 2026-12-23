@@ -6,6 +6,7 @@ import {
 } from '@repo/contracts/mastra';
 import { z } from 'zod';
 import { extractPageText } from '../lib/page-text';
+import { publicFetch } from '../lib/public-fetch';
 
 const MAX_PAGE_CHARS = 20_000;
 const FETCH_TIMEOUT_MS = 10_000;
@@ -25,9 +26,9 @@ export const fetchPage = createStep({
   // Network calls fail transiently: retry just this step.
   retries: 3,
   execute: async ({ inputData }) => {
-    const response = await fetch(inputData.url, {
+    // The URL comes from a user, so private addresses are refused.
+    const response = await publicFetch(inputData.url, {
       headers: { accept: 'text/html, text/plain;q=0.9' },
-      redirect: 'follow',
       signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
     });
     if (!response.ok) {
